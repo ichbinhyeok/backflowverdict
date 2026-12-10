@@ -76,9 +76,9 @@ def patch_config(text, workspace=False):
                 limits.append(block[position + 1])
                 if depth == 1:
                     server_limit = True
-        if workspace and "backflowpath.com" in names:
+        block_text = text[tokens[opening].end():tokens[end - 1].start()]
+        if workspace and "backflowpath.com" in names and "# BackflowPath workspace TLS origin" not in block_text:
             matches += 1
-            block_text = text[tokens[opening].end():tokens[end - 1].start()]
             if WORKSPACE_ROUTE not in block_text:
                 if locations & {"/workspace", "/workspace/"}:
                     raise ValueError("A workspace location already exists outside this deployment.")
