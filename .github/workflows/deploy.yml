@@ -20,6 +20,57 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Verify product cutover settings
+        id: product
+        env:
+          REQUESTED_MODE: ${{ vars.APP_PRODUCT_MODE || 'reference' }}
+          REQUESTED_WORKSPACE: ${{ vars.APP_PRODUCT_WORKSPACE_URL }}
+        run: |
+          set -euo pipefail
+          workspace=""
+          case "$REQUESTED_MODE" in
+            reference) ;;
+            live)
+              workspace="$(python3 - <<'PY'
+          import ipaddress
+          import os
+          import re
+          from urllib.parse import urlsplit
+
+          value = os.environ['REQUESTED_WORKSPACE'].removesuffix('/')
+          if not re.fullmatch(r'https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:/workspace)?', value):
+              raise SystemExit('Set APP_PRODUCT_WORKSPACE_URL to a public HTTPS workspace URL.')
+          url = urlsplit(value)
+          host = url.hostname
+          if '.' not in host or host.endswith(('.localhost', '.lhr.life')):
+              raise SystemExit('Use a public workspace host with a stable address.')
+          try:
+              address = ipaddress.ip_address(host)
+          except ValueError:
+              address = None
+          if address and not address.is_global:
+              raise SystemExit('Use an internet-reachable workspace origin.')
+          print(value)
+          PY
+              )"
+              methods=$(mktemp)
+              headers=$(mktemp)
+              curl --fail --silent --show-error --proto '=https' --max-time 20 -D "$headers" -o "$methods" "$workspace/api/auth/methods"
+              if [ "$workspace" = 'https://backflowpath.com/workspace' ]; then
+                grep -Fi 'x-desk-origin-transport: https' "$headers"
+              fi
+              python3 -c '
+          import json, sys
+          methods = json.load(sys.stdin)
+          if not any(methods.get(key) is True for key in ("passwordRegistration", "emailCode", "google")):
+              raise SystemExit("Public workspace has no enabled sign-up method.")
+          ' < "$methods"
+              rm -f "$headers" "$methods"
+              ;;
+            *) echo "Use reference or live for the production product mode." >&2; exit 1 ;;
+          esac
+          printf 'mode=%s\nworkspace=%s\n' "$REQUESTED_MODE" "$workspace" >> "$GITHUB_OUTPUT"
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
@@ -80,10 +131,14 @@ jobs:
 
       - name: Deploy on OCI host
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          APP_PRODUCT_MODE: ${{ steps.product.outputs.mode }}
+          APP_PRODUCT_WORKSPACE_URL: ${{ steps.product.outputs.workspace }}
         with:
           host: ${{ secrets.OCI_HOST }}
           username: ${{ secrets.OCI_USERNAME }}
           key: ${{ secrets.OCI_KEY }}
+          envs: APP_PRODUCT_MODE,APP_PRODUCT_WORKSPACE_URL
           script: |
             set -euo pipefail
 
@@ -140,6 +195,8 @@ jobs:
             SPRING_PROFILES_ACTIVE=prod
             APP_SITE_BASE_URL=https://backflowpath.com
             APP_SITE_NAME=BackflowVerdict
+            APP_PRODUCT_MODE=$APP_PRODUCT_MODE
+            APP_PRODUCT_WORKSPACE_URL=${APP_PRODUCT_WORKSPACE_URL:-}
             APP_SITE_CONTENT_LAST_MODIFIED=2026-08-02
             APP_ADMIN_USERNAME=${{ secrets.APP_ADMIN_USERNAME }}
             APP_ADMIN_PASSWORD=${{ secrets.APP_ADMIN_PASSWORD }}
@@ -188,7 +245,15 @@ jobs:
               rm -f "$body"
             }
 
-            smoke_path "/" "BackflowVerdict"
+            if [ "$APP_PRODUCT_MODE" = "live" ]; then
+              smoke_path "/" "Backflow testing software for small contractors"
+              smoke_path "/" "$APP_PRODUCT_WORKSPACE_URL/#signup"
+              smoke_path "/demo" "Open the sample workspace"
+              smoke_path "/pricing" "Free during beta"
+              smoke_path "/resources/" "What happened with your water-control device?"
+            else
+              smoke_path "/" "What happened with your water-control device?"
+            fi
             smoke_path "/backflow-preventer-installation/" "backflow preventer installation"
             smoke_path "/backflow-preventer-installation/" "Build my installer brief"
             smoke_path "/backflow-preventer-diagram/" "Request a model check"
