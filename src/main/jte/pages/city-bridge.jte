@@ -95,7 +95,7 @@
                         <p>Use the utility page to confirm whether reports go through BSI, WEIRS, SwiftComply, a city portal, or another official submission path.</p>
                         <div class="card-actions">
                             <a class="button button--secondary" href="${portalCityPath != null ? portalCityPath : "/utilities/" + utility.state() + "/" + utility.canonicalSlug() + "/"}">Portal and submission steps</a>
-                            @if (submitReportPath != null)
+                            @if (submitReportPath != null && !submitReportPath.equals(portalCityPath))
                                 <a class="button button--secondary" href="${submitReportPath}">Submit report route</a>
                             @endif
                             @if (portalHubPath != null && portalHubLabel != null)

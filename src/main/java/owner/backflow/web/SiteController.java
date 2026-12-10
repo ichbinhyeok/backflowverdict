@@ -49,6 +49,9 @@ import org.springframework.web.util.UriUtils;
 
 @Controller
 public class SiteController {
+    private static final String QUEEN_CREEK_CITY_PATH = "/cities/arizona/queen-creek/";
+    private static final String QUEEN_CREEK_REPORT_PORTAL_PATH = QUEEN_CREEK_CITY_PATH + "backflow-reporting-portal";
+    private static final String QUEEN_CREEK_SUBMIT_REPORT_PATH = QUEEN_CREEK_CITY_PATH + "submit-backflow-report";
     private static final List<String> PORTAL_SLUGS = List.of("bsi", "weirs", "swiftcomply", "vepo", "aqua", "tokay", "sprybackflow");
     private static final Set<String> PRIORITY_INTENT_SLUGS = Set.of(
             "backflow-reporting-portal",
@@ -1030,7 +1033,7 @@ public class SiteController {
         Map<String, String> cityIntentPaths = cityIntentPathsBySlug(alias, utility);
         model.addAttribute("cityIntentLinks", cityIntentLinks(alias, utility));
         model.addAttribute("annualTestingPath", cityIntentPaths.get("annual-backflow-testing"));
-        model.addAttribute("portalCityPath", cityIntentPaths.get("backflow-reporting-portal"));
+        model.addAttribute("portalCityPath", cityIntentPaths.get(canonicalCityIntentSlug(alias, "backflow-reporting-portal")));
         model.addAttribute("submitReportPath", cityIntentPaths.get("submit-backflow-report"));
         model.addAttribute("irrigationPath", cityIntentPaths.get("irrigation-backflow-testing"));
         model.addAttribute("fireLinePath", cityIntentPaths.get("fire-line-backflow-testing"));
@@ -1045,6 +1048,15 @@ public class SiteController {
         model.addAttribute("providers", registryService.findProvidersForUtility(utility.utilityId()));
         model.addAttribute("relatedGuides", utilitySupportGuides(utility));
         return "pages/city-bridge";
+    }
+
+    @GetMapping({QUEEN_CREEK_REPORT_PORTAL_PATH, QUEEN_CREEK_REPORT_PORTAL_PATH + "/"})
+    public RedirectView queenCreekReportPortal() {
+        var redirect = new RedirectView(QUEEN_CREEK_SUBMIT_REPORT_PATH);
+        redirect.setStatusCode(HttpStatus.MOVED_PERMANENTLY);
+        redirect.setExposeModelAttributes(false);
+        redirect.setPropagateQueryParams(true);
+        return redirect;
     }
 
     @GetMapping("/cities/{state}/{citySlug}/{intentSlug}")
@@ -2594,7 +2606,18 @@ public class SiteController {
     }
 
     private String cityIntentPath(CityAliasRecord alias, String intentSlug) {
-        return "/cities/" + alias.state() + "/" + alias.aliasSlug() + "/" + intentSlug;
+        return "/cities/" + alias.state() + "/" + alias.aliasSlug() + "/" + canonicalCityIntentSlug(alias, intentSlug);
+    }
+
+    private boolean isQueenCreek(CityAliasRecord alias) {
+        return "arizona".equals(alias.state()) && "queen-creek".equals(alias.aliasSlug());
+    }
+
+    private String canonicalCityIntentSlug(CityAliasRecord alias, String intentSlug) {
+        if (isQueenCreek(alias) && "backflow-reporting-portal".equals(intentSlug)) {
+            return "submit-backflow-report";
+        }
+        return intentSlug;
     }
 
     private Map<String, String> cityIntentPathsBySlug(CityAliasRecord alias, UtilityRecord utility) {
@@ -2646,13 +2669,14 @@ public class SiteController {
                         "fire-line-backflow-testing"
                 )
                 .stream()
+                .filter(slug -> slug.equals(canonicalCityIntentSlug(alias, slug)))
                 .map(slug -> cityIntentConfig(slug, alias, utility))
                 .filter(java.util.Objects::nonNull)
                 .toList();
     }
 
     private CityIntentConfig cityIntentConfig(String intentSlug, CityAliasRecord alias, UtilityRecord utility) {
-        String slug = intentSlug == null ? "" : intentSlug.toLowerCase(Locale.US);
+        String slug = intentSlug == null ? "" : canonicalCityIntentSlug(alias, intentSlug.toLowerCase(Locale.US));
         CityIntentConfig intent = switch (slug) {
             case "annual-backflow-testing" -> annualCityIntent(alias, utility);
             case "backflow-reporting-portal" -> portalCityIntent(alias, utility);
@@ -2719,6 +2743,9 @@ public class SiteController {
         if (!usesPortalWorkflow(utility)) {
             return null;
         }
+        if (isQueenCreek(alias)) {
+            return queenCreekReportSubmission(utility);
+        }
         String portalLabel = portalDisplayName(utility);
         List<String> highlights = new ArrayList<>();
         if (utility.submissionMethods().isEmpty()) {
@@ -2742,6 +2769,32 @@ public class SiteController {
                 submitReportWorkflowSteps(utility),
                 utilityPath(utility),
                 "Open utility source workflow",
+                List.of("backflow-reporting-portals", "backflow-test-notice-next-steps", "approved-testers-vs-find-a-tester", "backflow-test-cost")
+        );
+    }
+
+    private CityIntentConfig queenCreekReportSubmission(UtilityRecord utility) {
+        String filingFee = utility.reportWorkflow().filingFee().amount();
+        return new CityIntentConfig(
+                "submit-backflow-report",
+                "Queen Creek backflow reporting portal and BSI submission | BackflowVerdict",
+                "Sign in to BSI Online to file a Queen Creek backflow test report. Find the CCN, tester requirements, filing fee, and first-year exception.",
+                "BSI Online reporting",
+                "Submit a Queen Creek backflow test report",
+                "Queen Creek testers file annual reports in BSI Online. Ask the customer for the Customer Confirmation Number (CCN) on their notice before you open the assembly record.",
+                List.of(
+                        "Annual reports for existing assemblies cost " + filingFee + " per assembly report.",
+                        "For a brand-new or previously unknown assembly, the first report is free and can go to BSI by fax, email, or mail. Replacements follow the regular filing process.",
+                        "For tester login or filing help, contact BSI at 800-414-4990 or bsionline@backflow.com."
+                ),
+                List.of(
+                        "Sign in to BSI Online with your testing company account.",
+                        "Use the customer's CCN to open the customer record and verify the assembly you tested.",
+                        "Check that BSI has your current tester license and test kit calibration certificate.",
+                        "Enter the test readings against that assembly, pay the filing fee if it applies, and keep the submission confirmation."
+                ),
+                "https://app.bsionlinetracking.com/app/login/",
+                "Sign in to BSI Online",
                 List.of("backflow-reporting-portals", "backflow-test-notice-next-steps", "approved-testers-vs-find-a-tester", "backflow-test-cost")
         );
     }
@@ -3500,11 +3553,15 @@ public class SiteController {
         } else if ("submit-backflow-report".equals(intent.slug())) {
             items.add(new FaqItem(
                     "How do I submit a backflow test report for " + alias.city() + "?",
-                    submissionAnswer(utility) + " " + reportAcceptanceHint(utility)
+                    isQueenCreek(alias)
+                            ? "The tester enters the annual results for the assembly in BSI Online and pays the filing fee when applicable."
+                            : submissionAnswer(utility) + " " + reportAcceptanceHint(utility)
             ));
             items.add(new FaqItem(
                     "What information should be ready before filing the " + alias.city() + " report?",
-                    noticeIdentifierHint(utility) + " Also keep the due date, service address, tester credential status, device type, and proof of submission."
+                    isQueenCreek(alias)
+                            ? "Have the Customer Confirmation Number (CCN) and assembly details ready. Keep your tester license and test kit calibration certificate current with BSI."
+                            : noticeIdentifierHint(utility) + " Also keep the due date, service address, tester credential status, device type, and proof of submission."
             ));
             items.add(new FaqItem(
                     "Does the tester or owner submit the " + alias.city() + " report?",

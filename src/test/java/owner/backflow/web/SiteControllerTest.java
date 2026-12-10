@@ -1491,6 +1491,58 @@ class SiteControllerTest {
     }
 
     @Test
+    void queenCreekPortalRedirectsToTheConsolidatedReportGuide() throws Exception {
+        String legacy = "/cities/arizona/queen-creek/backflow-reporting-portal";
+        String destination = "/cities/arizona/queen-creek/submit-backflow-report";
+
+        mockMvc.perform(get(legacy))
+                .andExpect(status().isMovedPermanently())
+                .andExpect(redirectedUrl(destination));
+
+        mockMvc.perform(get(legacy + "/?utm_source=partner"))
+                .andExpect(status().isMovedPermanently())
+                .andExpect(redirectedUrl(destination + "?utm_source=partner"));
+
+        mockMvc.perform(get(destination))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"https://backflowpath.com" + destination + "\">")))
+                .andExpect(content().string(containsString("href=\"https://app.bsionlinetracking.com/app/login/\"")))
+                .andExpect(content().string(containsString("Customer Confirmation Number (CCN)")))
+                .andExpect(content().string(containsString("$14.95")))
+                .andExpect(content().string(containsString("previously unknown assembly")));
+
+        mockMvc.perform(get("/notice-finder").queryParam("q", "Queen Creek BSI reporting portal"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + destination + "\" aria-label=\"Open top route for Queen Creek backflow notice route\"")))
+                .andExpect(content().string(not(containsString(legacy))));
+
+        mockMvc.perform(get("/cities/arizona/queen-creek/backflow-testing"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + destination + "\">Portal and submission steps")))
+                .andExpect(content().string(not(containsString(legacy))));
+
+        mockMvc.perform(get("/backflow-reporting-portals/bsi"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(destination)))
+                .andExpect(content().string(not(containsString(legacy))));
+
+        mockMvc.perform(get("/cities/california/anaheim/backflow-reporting-portal"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void queenCreekSitemapsListTheConsolidatedReportGuideOnly() throws Exception {
+        String legacy = "/cities/arizona/queen-creek/backflow-reporting-portal";
+        String destination = "/cities/arizona/queen-creek/submit-backflow-report";
+        for (String sitemap : List.of("/sitemap.xml", "/sitemaps/city-intents.xml", "/sitemap-priority.xml")) {
+            mockMvc.perform(get(sitemap))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString(destination)))
+                    .andExpect(content().string(not(containsString(legacy))));
+        }
+    }
+
+    @Test
     void sitemapAndRobotsExposeCoreRoutes() throws Exception {
         mockMvc.perform(get("/sitemap.xml"))
                 .andExpect(status().isOk())
