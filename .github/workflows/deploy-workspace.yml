@@ -66,6 +66,23 @@ jobs:
             else
               echo 'Port 443: no local listener'
             fi
+            echo 'Active apex vhost listeners:'
+            nginx_dump=$(sudo -n nginx -T 2>/dev/null)
+            printf '%s\n' "$nginx_dump" | awk '
+              /^# configuration file / { file=$0 }
+              /^[[:space:]]*server[[:space:]]*\{/ { listeners="" }
+              /^[[:space:]]*listen[[:space:]]/ { listeners=listeners " " $0 }
+              /^[[:space:]]*server_name .*backflowpath\.com[ ;]/ { print file; print listeners; print $0 }
+            '
+            origin="$HOME/deploy/backflowpath-workspace/origin"
+            umask 077
+            mkdir -p "$origin"
+            if [ ! -s "$origin/apex.key" ]; then
+              openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$origin/apex.key" 2>/dev/null
+            fi
+            openssl req -new -key "$origin/apex.key" -subj '/CN=backflowpath.com' \
+              -addext 'subjectAltName=DNS:backflowpath.com' -out "$origin/apex.csr"
+            cat "$origin/apex.csr"
 
       - name: Verify public entrypoints over HTTPS
         run: |
