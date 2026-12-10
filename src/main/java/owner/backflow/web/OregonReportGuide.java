@@ -41,6 +41,17 @@ public record OregonReportGuide(
             )
     );
 
+    static OregonReportGuide find(String slug) {
+        return ALL.stream()
+                .filter(guide -> guide.slug().equals(slug))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("Report guide not found."));
+    }
+
+    public String samplePath() {
+        return "/submit-backflow-report/samples/" + slug + ".pdf";
+    }
+
     public String path() {
         return "/cities/oregon/" + slug + "/submit-backflow-report";
     }

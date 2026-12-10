@@ -34,14 +34,18 @@ import owner.backflow.files.BackflowRegistryService;
 import owner.backflow.files.DecisionGuideService;
 import owner.backflow.files.ModelGuideService;
 import owner.backflow.service.LeadRoutingService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.view.RedirectView;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -458,6 +462,7 @@ public class SiteController {
         model.addAttribute("portalNamesByUtility", portalNamesFor(utilities));
         model.addAttribute("portalHubPathsByUtility", portalHubPathsFor(utilities));
         model.addAttribute("productActive", product.active());
+        model.addAttribute("workspace", product.workspaceUrl());
         model.addAttribute("faqItems", faqItems);
         model.addAttribute("priorityRoutes", priorityRoutesForIntent("submit-backflow-report", 12));
         model.addAttribute("relatedGuides", guidesByPreferredSlugs(List.of(
@@ -469,12 +474,33 @@ public class SiteController {
         return "pages/submit-report-hub";
     }
 
+    @GetMapping(value = "/submit-backflow-report/samples/{citySlug}.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> sampleBackflowReport(
+            @PathVariable String citySlug,
+            @RequestParam String check1,
+            @RequestParam String check2
+    ) {
+        if (!product.active()) {
+            throw new NotFoundException("Sample report not found.");
+        }
+        OregonReportGuide guide = OregonReportGuide.find(citySlug);
+        if (!ReportSamplePdf.isReading(check1) || !ReportSamplePdf.isReading(check2)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter readings from 0 to 99.9 psi, with at most one decimal place.");
+        }
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .cacheControl(CacheControl.noStore())
+                .header("X-Robots-Tag", "noindex")
+                .headers(headers -> headers.setContentDisposition(ContentDisposition.inline()
+                        .filename(guide.slug() + "-backflow-sample.pdf")
+                        .build()))
+                .body(ReportSamplePdf.render(guide, check1, check2));
+    }
+
     @GetMapping("/cities/oregon/{citySlug:portland|lake-oswego}/submit-backflow-report")
     public String oregonReportGuide(@PathVariable String citySlug, Model model) {
-        OregonReportGuide guide = OregonReportGuide.ALL.stream()
-                .filter(candidate -> candidate.slug().equals(citySlug))
-                .findFirst()
-                .orElseThrow(() -> new NotFoundException("Report guide not found."));
+        OregonReportGuide guide = OregonReportGuide.find(citySlug);
         model.addAttribute("page", page(
                 guide.heading() + " | BackflowPath",
                 "Where an Oregon-certified tester files a " + guide.city()

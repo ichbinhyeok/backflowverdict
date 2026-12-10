@@ -31,10 +31,10 @@
         <meta property="article:modified_time" content="${page.dateModified().toString()}">
     @endif
     <meta name="twitter:card" content="${page.twitterCard()}">
-    <link rel="stylesheet" href="/verdict.css?v=20261012-diagram-leaks">
+    <link rel="stylesheet" href="/verdict.css?v=20261210-report-sample">
     <link rel="stylesheet" href="/field-desk.css?v=20261118-reference-review">
     @if (!page.canonicalUrl().contains("/admin/reviews/"))
-        <script defer src="/analytics.js?v=20261012"></script>
+        <script defer src="/analytics.js?v=20261210-report-sample"></script>
     @endif
     <script defer src="/verdict.js?v=20261012"></script>
     <script defer src="/field-desk.js?v=20261118-reference-review"></script>

@@ -25,7 +25,10 @@
             if (custom && custom.tagName === 'BUTTON') track(custom.dataset.funnelEvent);
             return;
         }
-        if (anchor.dataset.funnelEvent) { track(anchor.dataset.funnelEvent, {role: anchor.dataset.shareRole}); return; }
+        if (anchor.dataset.funnelEvent) {
+            track(anchor.dataset.funnelEvent, {role: anchor.dataset.shareRole, supplier: anchor.dataset.supplier});
+            return;
+        }
         var url;
         try { url = new URL(anchor.href, window.location.origin); } catch (error) { return; }
         var params = destination(url.href);
@@ -62,6 +65,7 @@
         var action = new URL(form.action, window.location.origin).pathname;
         if (action === '/leads') track('lead_form_attempt');
         if (action === '/notice-finder') track('notice_finder_search');
+        if (form.dataset.reportSampleForm) track('report_sample_preview', {supplier: form.dataset.reportSampleForm});
     });
     // The server sets this one-request flash flag only after the record is saved.
     if (document.querySelector('[data-lead-saved="true"]')) track('lead_form_success');

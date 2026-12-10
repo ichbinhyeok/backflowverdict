@@ -18,6 +18,7 @@
 @param java.util.List<PriorityRoute> priorityRoutes = java.util.List.of()
 @param java.util.List<GuideRecord> relatedGuides = java.util.List.of()
 @param boolean productActive = false
+@param String workspace = ""
 
 @template.layouts.verdict(page = page, content = @`
     <section class="bv-submit-hero">
@@ -50,6 +51,33 @@
                             <strong>Email or mail</strong>
                             <p>${guide.deadline()}.</p>
                             <div class="bv-route__actions"><a href="${guide.path()}">How to file in ${guide.city()}</a></div>
+                            @if (productActive)
+                                <details class="bv-report-sample">
+                                    <summary>Try a ${guide.city()} sample report</summary>
+                                    <div class="bv-report-sample__body">
+                                        <p>Practice on an example double check valve assembly. The PDF uses ${guide.supplier()} and the readings you enter.</p>
+                                        <form action="${guide.samplePath()}" method="get" target="_blank" rel="noopener"
+                                              data-report-sample-form="${guide.slug()}">
+                                            <div class="bv-report-sample__readings">
+                                                <label>Check 1 (psi)
+                                                    <input name="check1" type="text" inputmode="decimal" maxlength="4"
+                                                           pattern="[0-9]{1,2}([.][0-9])?" value="2.5" required>
+                                                </label>
+                                                <label>Check 2 (psi)
+                                                    <input name="check2" type="text" inputmode="decimal" maxlength="4"
+                                                           pattern="[0-9]{1,2}([.][0-9])?" value="2.0" required>
+                                                </label>
+                                            </div>
+                                            <button class="bv-button" type="submit">Preview sample PDF</button>
+                                        </form>
+                                        <p class="bv-report-sample__note">Opens in a new tab. Training sample only.</p>
+                                        <p class="bv-report-sample__signup">Ready to record a real inspection?
+                                            <a href="${workspace + "/#signup"}" data-funnel-event="report_sample_signup_click"
+                                               data-supplier="${guide.slug()}">Create a free workspace</a>
+                                        </p>
+                                    </div>
+                                </details>
+                            @endif
                         </div>
                     </article>
                 @endfor
