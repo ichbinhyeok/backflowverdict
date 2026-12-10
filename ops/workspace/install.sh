@@ -47,11 +47,15 @@ methods=/workspace/api/auth/methods
 curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 3 \
   -H 'X-Forwarded-Proto: https' "http://127.0.0.1:18394$methods" -o "$backup/methods.json"
 python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["passwordRegistration"] is True' "$backup/methods.json"
+bash "$release/install-origin-tls.sh"
 nginx_attempted=true
 sudo -n python3 "$updater" --workspace --backup-dir "$backup/nginx"
-curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 \
-  -H 'Host: backflowpath.com' -H 'CF-Visitor: {"scheme":"https"}' \
-  "http://127.0.0.1$methods" -o "$backup/proxied-methods.json"
-python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["passwordRegistration"] is True' "$backup/proxied-methods.json"
+for attempt in {1..6}; do
+  status=$(curl --silent --show-error -H 'Host: backflowpath.com' -H 'CF-Visitor: {"scheme":"https"}' \
+    "http://127.0.0.1$methods" -o /dev/null -w '%{http_code}')
+  if [[ "$status" == 403 ]]; then break; fi
+  sleep 2
+done
+[[ "$status" == 403 ]]
 curl --fail --silent --show-error 'http://127.0.0.1:8093/healthz' >/dev/null
 trap - ERR

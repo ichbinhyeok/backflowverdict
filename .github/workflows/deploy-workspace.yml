@@ -57,10 +57,7 @@ jobs:
           host: ${{ secrets.OCI_HOST }}
           username: ${{ secrets.OCI_USERNAME }}
           key: ${{ secrets.OCI_KEY }}
-          script: |
-            set -eu
-            bash "$HOME/deploy/backflowpath-workspace/release/ops/workspace/install.sh"
-            bash "$HOME/deploy/backflowpath-workspace/release/ops/workspace/install-origin-tls.sh"
+          script: bash "$HOME/deploy/backflowpath-workspace/release/ops/workspace/install.sh"
 
       - name: Verify public entrypoints over HTTPS
         run: |
@@ -69,7 +66,7 @@ jobs:
           curl --fail --silent --show-error --retry 3 "$base/workspace/" -o /tmp/desk.html -D /tmp/desk.headers
           grep -Fi 'BackflowPath · Field desk' /tmp/desk.html
           grep -Fi 'x-robots-tag: noindex' /tmp/desk.headers
-          grep -Fi 'x-desk-origin-transport:' /tmp/desk.headers
+          grep -Fi 'x-desk-origin-transport: https' /tmp/desk.headers
           curl --fail --silent --show-error "$base/workspace/api/auth/methods" | jq -e .passwordRegistration
           curl --fail --silent --show-error "$base/backflow-preventer-installation/" -o /tmp/guide.html
           grep -Fqi 'Build my installer brief' /tmp/guide.html

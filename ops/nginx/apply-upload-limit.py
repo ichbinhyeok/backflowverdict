@@ -12,7 +12,7 @@ import tempfile
 
 HOSTS = {"backflowpath.com", "www.backflowpath.com"}
 TOKEN = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\#[^\n]*|[{};]|[^\s{};\#]+''')
-WORKSPACE_ROUTE = """
+LEGACY_WORKSPACE_ROUTE = """
     # BackflowPath Field Desk
     location = /workspace {
         return 308 https://backflowpath.com/workspace/;
@@ -29,6 +29,16 @@ WORKSPACE_ROUTE = """
         proxy_cache off;
         add_header X-Desk-Origin-Transport $scheme always;
         client_max_body_size 16m;
+    }
+"""
+WORKSPACE_ROUTE = """
+    # BackflowPath Field Desk
+    location = /workspace {
+        return 308 https://backflowpath.com/workspace/;
+    }
+
+    location ^~ /workspace/ {
+        return 403;
     }
 """
 
@@ -80,10 +90,14 @@ def patch_config(text, workspace=False):
         if workspace and "backflowpath.com" in names and "# BackflowPath workspace TLS origin" not in block_text:
             matches += 1
             if WORKSPACE_ROUTE not in block_text:
-                if locations & {"/workspace", "/workspace/"}:
+                if LEGACY_WORKSPACE_ROUTE in block_text:
+                    start = tokens[opening].end() + block_text.index(LEGACY_WORKSPACE_ROUTE)
+                    edits.append((start, start + len(LEGACY_WORKSPACE_ROUTE), WORKSPACE_ROUTE))
+                elif locations & {"/workspace", "/workspace/"}:
                     raise ValueError("A workspace location already exists outside this deployment.")
-                insertion = tokens[opening].end()
-                edits.append((insertion, insertion, WORKSPACE_ROUTE))
+                else:
+                    insertion = tokens[opening].end()
+                    edits.append((insertion, insertion, WORKSPACE_ROUTE))
         elif not workspace and names & HOSTS:
             matches += 1
             for value in limits:

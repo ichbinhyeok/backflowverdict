@@ -48,3 +48,10 @@ class UploadLimitTest(unittest.TestCase):
         source = 'server { server_name backflowpath.com; location ^~ /workspace/ { return 403; } }'
         with self.assertRaisesRegex(ValueError, 'workspace location already exists'):
             module.patch_config(source, workspace=True)
+
+    def test_http_origin_is_closed_without_editing_the_tls_origin(self):
+        old = f'server {{ server_name backflowpath.com; {module.LEGACY_WORKSPACE_ROUTE} }}'
+        tls = 'server {\n # BackflowPath workspace TLS origin\n listen 443 ssl; server_name backflowpath.com; location ^~ /workspace/ { proxy_pass http://127.0.0.1:18394; } }'
+        actual, count = module.patch_config(old + '\n' + tls, workspace=True)
+        self.assertEqual(1, count)
+        self.assertEqual(old.replace(module.LEGACY_WORKSPACE_ROUTE, module.WORKSPACE_ROUTE) + '\n' + tls, actual)
