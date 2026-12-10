@@ -50,7 +50,22 @@ jobs:
           host: ${{ secrets.OCI_HOST }}
           username: ${{ secrets.OCI_USERNAME }}
           key: ${{ secrets.OCI_KEY }}
-          script: bash "$HOME/deploy/backflowpath-workspace/release/ops/workspace/install.sh"
+          script: |
+            set -eu
+            bash "$HOME/deploy/backflowpath-workspace/release/ops/workspace/install.sh"
+            if pgrep -x cloudflared >/dev/null; then echo 'Local cloudflared process: present'; else echo 'Local cloudflared process: absent'; fi
+            if command -v certbot >/dev/null; then echo 'Certbot: available'; else echo 'Certbot: unavailable'; fi
+            if ss -Hlt 'sport = :443' | grep -q .; then
+              echo 'Port 443: listening'
+              if curl --silent --show-error --fail --resolve backflowpath.com:443:127.0.0.1 \
+                 --max-time 5 https://backflowpath.com/backflow-preventer-installation/ -o /dev/null 2>/dev/null; then
+                echo 'Apex origin HTTPS certificate: locally trusted and serves the guide'
+              else
+                echo 'Apex origin HTTPS certificate: public trust or guide check failed'
+              fi
+            else
+              echo 'Port 443: no local listener'
+            fi
 
       - name: Verify public entrypoints over HTTPS
         run: |
