@@ -16,8 +16,8 @@ cd "$runtime"
 
 if [[ -e field-desk.jar ]]; then
   cp field-desk.jar compose.yml "$backup/"
-elif ss -Hlt 'sport = :8094' | grep -q .; then
-  echo 'Workspace port 8094 is already in use.' >&2
+elif ss -Hlt 'sport = :18394' | grep -q .; then
+  echo 'Workspace port 18394 is already in use.' >&2
   exit 1
 fi
 
@@ -44,7 +44,7 @@ docker compose -p "$project" up -d --force-recreate
 
 methods=/workspace/api/auth/methods
 curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 3 \
-  -H 'X-Forwarded-Proto: https' "http://127.0.0.1:8094$methods" -o "$backup/methods.json"
+  -H 'X-Forwarded-Proto: https' "http://127.0.0.1:18394$methods" -o "$backup/methods.json"
 python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["passwordRegistration"] is True' "$backup/methods.json"
 sudo -n python3 "$updater" --workspace --backup-dir "$backup/nginx"
 curl --fail --silent --show-error -H 'Host: backflowpath.com' -H 'CF-Visitor: {"scheme":"https"}' \

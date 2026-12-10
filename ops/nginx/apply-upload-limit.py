@@ -22,7 +22,7 @@ WORKSPACE_ROUTE = """
         if ($http_cf_visitor != '{"scheme":"https"}') {
             return 403;
         }
-        proxy_pass http://127.0.0.1:8094;
+        proxy_pass http://127.0.0.1:18394;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto https;
         proxy_set_header X-Forwarded-For $remote_addr;
