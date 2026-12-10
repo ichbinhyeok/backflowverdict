@@ -435,9 +435,10 @@ public class SiteController {
     public String submitBackflowReportHubPage(Model model) {
         List<UtilityRecord> utilities = portalUtilities("all");
         List<FaqItem> faqItems = submitReportHubFaqItems();
+        LocalDate modified = latestDate(latestUtilityModified(utilities), OregonReportGuide.LAST_REVIEWED);
         model.addAttribute("page", page(
                 "Find where to submit a backflow test report | BackflowVerdict",
-                "Match the governing utility to its official backflow report portal, accepted submitter, identifiers, and proof route.",
+                "Find the official portal, email, or mailing address for a backflow test report and check who files it.",
                 "/submit-backflow-report",
                 combineStructuredData(
                         breadcrumbStructuredData(List.of(
@@ -447,8 +448,10 @@ public class SiteController {
                         portalItemListStructuredData("Backflow test report submission routes by city and portal", utilities),
                         faqStructuredData(faqItems)
                 )
-        ));
+        ).withDateModified(modified));
         model.addAttribute("utilities", utilities);
+        model.addAttribute("oregonGuides", OregonReportGuide.ALL);
+        model.addAttribute("workflowCount", utilities.size() + OregonReportGuide.ALL.size());
         model.addAttribute("cityAliasesByUtility", publishedCityAliasesByUtility(utilities));
         model.addAttribute("noticeIdentifierHints", noticeIdentifierHintsFor(utilities));
         model.addAttribute("reportAcceptanceHints", reportAcceptanceHintsFor(utilities));
@@ -464,6 +467,28 @@ public class SiteController {
                 "backflow-test-cost"
         ), 4, null));
         return "pages/submit-report-hub";
+    }
+
+    @GetMapping("/cities/oregon/{citySlug:portland|lake-oswego}/submit-backflow-report")
+    public String oregonReportGuide(@PathVariable String citySlug, Model model) {
+        OregonReportGuide guide = OregonReportGuide.ALL.stream()
+                .filter(candidate -> candidate.slug().equals(citySlug))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("Report guide not found."));
+        model.addAttribute("page", page(
+                guide.heading() + " | BackflowPath",
+                "Where an Oregon-certified tester files a " + guide.city()
+                        + " backflow test report, including the official email, mailing address, and deadline.",
+                guide.path(),
+                breadcrumbStructuredData(List.of(
+                        new BreadcrumbItem("Home", canonical("/")),
+                        new BreadcrumbItem("Submit backflow report", canonical("/submit-backflow-report")),
+                        new BreadcrumbItem(guide.city(), canonical(guide.path()))
+                ))
+        ).withDateModified(OregonReportGuide.LAST_REVIEWED));
+        model.addAttribute("guide", guide);
+        model.addAttribute("workspace", product.workspaceUrl());
+        return "pages/oregon-report-guide";
     }
 
     @GetMapping("/privacy")
@@ -1291,7 +1316,10 @@ public class SiteController {
     private List<SitemapEntry> portalSitemapEntries() {
         List<SitemapEntry> urls = new ArrayList<>();
         List<UtilityRecord> officialTesterUtilities = officialTesterUtilities();
-        urls.add(new SitemapEntry(canonical("/submit-backflow-report"), latestUtilityModified(portalUtilities("all"))));
+        urls.add(new SitemapEntry(canonical("/submit-backflow-report"),
+                latestDate(latestUtilityModified(portalUtilities("all")), OregonReportGuide.LAST_REVIEWED)));
+        OregonReportGuide.ALL.forEach(guide ->
+                urls.add(new SitemapEntry(canonical(guide.path()), OregonReportGuide.LAST_REVIEWED)));
         urls.add(new SitemapEntry(canonical("/official-backflow-tester-lists"), latestUtilityModified(officialTesterUtilities)));
         urls.add(new SitemapEntry(canonical("/backflow-reporting-portals"), latestUtilityModified(portalUtilities("all"))));
         for (String portalSlug : PORTAL_SLUGS) {
@@ -1613,6 +1641,7 @@ public class SiteController {
                 "/official-backflow-tester-lists",
                 "/backflow-reporting-portals"
         ));
+        OregonReportGuide.ALL.forEach(guide -> paths.add(guide.path()));
         decisionGuideService.listPublished().stream()
                 .map(guide -> guide.canonicalPath())
                 .forEach(paths::add);
