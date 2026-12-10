@@ -2,12 +2,16 @@ package owner.backflow.web;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -60,6 +64,37 @@ class ProductLiveTest {
                         .andExpect(content().string(containsString("<loc>https://backflowpath.com" + guide.path() + "</loc>")));
             }
         }
+    }
+
+    @Test
+    void submissionHubCreatesProviderSpecificSamplePdfs() throws Exception {
+        for (OregonReportGuide guide : OregonReportGuide.ALL) {
+            mvc.perform(get("/submit-backflow-report"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("action=\"" + guide.samplePath() + "\"")))
+                    .andExpect(content().string(containsString("data-report-sample-form=\"" + guide.slug() + "\"")))
+                    .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup\"")));
+            byte[] pdf = mvc.perform(get(guide.samplePath()).param("check1", "8.1").param("check2", "5.7"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType("application/pdf"))
+                    .andExpect(header().string("X-Robots-Tag", "noindex"))
+                    .andExpect(header().string("Cache-Control", "no-store"))
+                    .andReturn().getResponse().getContentAsByteArray();
+            try (var document = Loader.loadPDF(pdf)) {
+                String text = new PDFTextStripper().getText(document);
+                assertTrue(text.contains(guide.supplier()));
+                assertTrue(text.contains("8.1 psi") && text.contains("5.7 psi"));
+                assertTrue(text.contains("DO NOT FILE"));
+                assertFalse(OregonReportGuide.ALL.stream()
+                        .anyMatch(other -> !other.equals(guide) && text.contains(other.supplier())));
+            }
+        }
+        mvc.perform(get("/submit-backflow-report/samples/portland.pdf")
+                        .param("check1", "-1").param("check2", "2.0"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/submit-backflow-report/samples/queen-creek.pdf")
+                        .param("check1", "2.5").param("check2", "2.0"))
+                .andExpect(status().isNotFound());
     }
 
     @Test
