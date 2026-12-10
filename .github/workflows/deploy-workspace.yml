@@ -1,0 +1,65 @@
+name: Deploy BackflowPath workspace
+
+on:
+  push:
+    branches: ["codex/workspace-release"]
+    paths:
+      - .github/workflows/deploy-workspace.yml
+      - ops/workspace/**
+      - ops/nginx/apply-upload-limit.py
+
+concurrency:
+  group: backflowpath-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify nginx scope and fetch workspace artifact from draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s ops/nginx -p 'test_*.py'
+          tag=workspace-beta-20261210
+          asset=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate | jq -esr --arg tag "$tag" 'flatten | map(select(.tag_name == $tag and .draft == true)) | .[0].assets[] | select(.name == "backflow-field-desk.jar" and .state == "uploaded") | .id')
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > ops/workspace/field-desk.jar
+          (cd ops/workspace && sha256sum --check field-desk.sha256)
+
+      - name: Upload workspace release only
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USERNAME }}
+          key: ${{ secrets.OCI_KEY }}
+          source: "ops/workspace/compose.yml,ops/workspace/field-desk.jar,ops/workspace/field-desk.sha256,ops/workspace/install.sh,ops/nginx/apply-upload-limit.py"
+          target: "~/deploy/backflowpath-workspace/release"
+          overwrite: true
+
+      - name: Start workspace and attach the HTTPS route
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USERNAME }}
+          key: ${{ secrets.OCI_KEY }}
+          script: bash "$HOME/deploy/backflowpath-workspace/release/ops/workspace/install.sh"
+
+      - name: Verify public entrypoints over HTTPS
+        run: |
+          set -euo pipefail
+          base=https://backflowpath.com
+          curl --fail --silent --show-error --retry 3 "$base/workspace/" -o /tmp/desk.html -D /tmp/desk.headers
+          grep -Fi 'BackflowPath · Field desk' /tmp/desk.html
+          grep -Fi 'x-robots-tag: noindex' /tmp/desk.headers
+          grep -Fi 'x-desk-origin-transport:' /tmp/desk.headers
+          curl --fail --silent --show-error "$base/workspace/api/auth/methods" | jq -e .passwordRegistration
+          curl --fail --silent --show-error "$base/backflow-preventer-installation/" -o /tmp/guide.html
+          grep -Fqi 'Build my installer brief' /tmp/guide.html

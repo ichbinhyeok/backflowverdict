@@ -1,0 +1,22 @@
+services:
+  desk:
+    image: eclipse-temurin:21-jre-jammy
+    user: "${DESK_RUN_UID:?}:${DESK_RUN_GID:?}"
+    restart: unless-stopped
+    working_dir: /app
+    command: ["java", "-jar", "/app/field-desk.jar"]
+    ports:
+      - "127.0.0.1:8094:8080"
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:+UseG1GC -Xms128m -Xmx384m -XX:ActiveProcessorCount=2"
+      SPRING_PROFILES_ACTIVE: beta
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: 8080
+      SERVER_SERVLET_CONTEXT_PATH: /workspace
+      SERVER_TOMCAT_THREADS_MAX: 30
+      DESK_DB_URL: "jdbc:h2:file:/app/store/fielddesk;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;WRITE_DELAY=0"
+      DESK_BACKUP_DIR: /app/store/backups
+    mem_limit: 700m
+    volumes:
+      - ./field-desk.jar:/app/field-desk.jar:ro
+      - ./store:/app/store

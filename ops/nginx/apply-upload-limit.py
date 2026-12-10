@@ -12,9 +12,28 @@ import tempfile
 
 HOSTS = {"backflowpath.com", "www.backflowpath.com"}
 TOKEN = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\#[^\n]*|[{};]|[^\s{};\#]+''')
+WORKSPACE_ROUTE = """
+    # BackflowPath Field Desk
+    location = /workspace {
+        return 308 https://backflowpath.com/workspace/;
+    }
+
+    location ^~ /workspace/ {
+        if ($http_cf_visitor != '{"scheme":"https"}') {
+            return 403;
+        }
+        proxy_pass http://127.0.0.1:8094;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_cache off;
+        add_header X-Desk-Origin-Transport $scheme always;
+        client_max_body_size 16m;
+    }
+"""
 
 
-def patch_config(text):
+def patch_config(text, workspace=False):
     tokens = [match for match in TOKEN.finditer(text) if not match.group().startswith("#")]
     edits, matches = [], 0
     index = 0
@@ -33,7 +52,7 @@ def patch_config(text):
         if depth:
             raise ValueError("Unbalanced nginx server block")
         block = tokens[opening + 1:end - 1]
-        names, limits = set(), []
+        names, limits, locations = set(), [], set()
         depth, server_limit = 1, False
         for position, token in enumerate(block):
             value = token.group()
@@ -46,13 +65,26 @@ def patch_config(text):
                     if name.group() == ";":
                         break
                     names.add(name.group().strip("\"'"))
+            elif value == "location" and depth == 1:
+                for argument in block[position + 1:]:
+                    if argument.group() in ("{", ";"):
+                        break
+                    locations.add(argument.group().strip("\"'"))
             elif value == "client_max_body_size":
                 if position + 2 >= len(block) or block[position + 2].group() != ";":
                     raise ValueError("Unexpected client_max_body_size syntax")
                 limits.append(block[position + 1])
                 if depth == 1:
                     server_limit = True
-        if names & HOSTS:
+        if workspace and "backflowpath.com" in names:
+            matches += 1
+            block_text = text[tokens[opening].end():tokens[end - 1].start()]
+            if WORKSPACE_ROUTE not in block_text:
+                if locations & {"/workspace", "/workspace/"}:
+                    raise ValueError("A workspace location already exists outside this deployment.")
+                insertion = tokens[opening].end()
+                edits.append((insertion, insertion, WORKSPACE_ROUTE))
+        elif not workspace and names & HOSTS:
             matches += 1
             for value in limits:
                 if value.group().lower() != "16m":
@@ -95,13 +127,13 @@ def restore(backup):
     print("Restored BackflowPath nginx upload settings.")
 
 
-def apply(backup):
+def apply(backup, workspace=False):
     dump = run("nginx", "-T").stdout
     files = sorted(set(Path(path).resolve() for path in re.findall(r"^# configuration file (.+):$", dump, re.M)))
     changes, total = [], 0
     for path in files:
         original = path.read_bytes()
-        updated, matches = patch_config(original.decode("utf-8"))
+        updated, matches = patch_config(original.decode("utf-8"), workspace)
         total += matches
         if updated.encode("utf-8") != original:
             changes.append((path, original, updated.encode("utf-8")))
@@ -123,15 +155,17 @@ def apply(backup):
     except Exception:
         restore(backup)
         raise
-    print("BackflowPath nginx upload limit verified: 16m across {} server block(s); {} file(s) changed.".format(total, len(changes)))
+    setting = "workspace routing" if workspace else "16m upload limit"
+    print("BackflowPath nginx {} verified across {} server block(s); {} file(s) changed.".format(setting, total, len(changes)))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--backup-dir", required=True)
     parser.add_argument("--restore", action="store_true")
+    parser.add_argument("--workspace", action="store_true")
     args = parser.parse_args()
     if args.restore:
         restore(Path(args.backup_dir))
     else:
-        apply(Path(args.backup_dir))
+        apply(Path(args.backup_dir), args.workspace)

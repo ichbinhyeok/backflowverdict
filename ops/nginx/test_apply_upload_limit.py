@@ -34,3 +34,17 @@ class UploadLimitTest(unittest.TestCase):
         result, count = module.patch_config('server { listen 80; server_name backflowpath.com; } server { listen 443 ssl; server_name www.backflowpath.com; }')
         self.assertEqual(2, count)
         self.assertEqual(2, result.count('client_max_body_size 16m;'))
+
+    def test_workspace_route_retains_the_existing_host_and_is_idempotent(self):
+        other = 'server { server_name unrelated.example; location / { return 200; } }'
+        root = 'server { server_name backflowpath.com; location / { proxy_pass http://127.0.0.1:8093; } }'
+        result, count = module.patch_config(other + '\n' + root, workspace=True)
+        self.assertEqual(1, count)
+        self.assertEqual(other + '\n' + root, result.replace(module.WORKSPACE_ROUTE, ''))
+        self.assertEqual((result, 1), module.patch_config(result, workspace=True))
+        self.assertIn(module.WORKSPACE_ROUTE, module.patch_config(result)[0])
+
+    def test_unrecognized_workspace_proxy_is_never_replaced(self):
+        source = 'server { server_name backflowpath.com; location ^~ /workspace/ { return 403; } }'
+        with self.assertRaisesRegex(ValueError, 'workspace location already exists'):
+            module.patch_config(source, workspace=True)
