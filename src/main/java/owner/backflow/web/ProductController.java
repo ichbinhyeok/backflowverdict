@@ -38,6 +38,10 @@ public class ProductController {
         return mode.equals("live");
     }
 
+    String workspaceUrl() {
+        return workspace;
+    }
+
     String home(Model model) {
         return page(model, "/", "product-home", "Backflow testing software for small contractors",
                 "Record backflow readings in the field, prepare water supplier reports and invoice customers with BackflowPath.");

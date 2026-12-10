@@ -243,7 +243,7 @@ class SiteControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Find where your backflow test report must be submitted")))
                 .andExpect(content().string(containsString("SpryBackflow")))
-                .andExpect(content().string(containsString("A portal receives the report. Your utility sets the rule.")))
+                .andExpect(content().string(containsString("Your water supplier sets the deadline and where to send the report.")))
                 .andExpect(content().string(containsString("Search ")))
                 .andExpect(content().string(containsString("Official route and next action")))
                 .andExpect(content().string(containsString("data-route-count")))

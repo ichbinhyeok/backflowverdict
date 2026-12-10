@@ -39,6 +39,30 @@ class ProductLiveTest {
     }
 
     @Test
+    void oregonGuidesConnectOfficialFilingInstructionsAndTesterActions() throws Exception {
+        for (OregonReportGuide guide : OregonReportGuide.ALL) {
+            mvc.perform(get(guide.path()))
+                    .andExpect(status().isOk())
+                    .andExpect(header().doesNotExist("X-Robots-Tag"))
+                    .andExpect(content().string(containsString("rel=\"canonical\" href=\"https://backflowpath.com" + guide.path() + "\"")))
+                    .andExpect(content().string(containsString("href=\"mailto:" + guide.email() + "\"")))
+                    .andExpect(content().string(containsString(guide.mailingAddress().get(1))))
+                    .andExpect(content().string(containsString(guide.deadline())))
+                    .andExpect(content().string(containsString("href=\"" + guide.sourceUrl() + "\"")))
+                    .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#demo\"")))
+                    .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup\"")));
+            mvc.perform(get("/submit-backflow-report"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("href=\"" + guide.path() + "\"")));
+            for (String sitemap : List.of("/sitemap.xml", "/sitemaps/portals.xml", "/sitemap-priority.xml")) {
+                mvc.perform(get(sitemap))
+                        .andExpect(status().isOk())
+                        .andExpect(content().string(containsString("<loc>https://backflowpath.com" + guide.path() + "</loc>")));
+            }
+        }
+    }
+
+    @Test
     void sitemapIncludesPublicProductPagesAndKeepsWorkspaceOut() throws Exception {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
