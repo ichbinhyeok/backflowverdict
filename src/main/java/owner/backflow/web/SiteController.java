@@ -65,6 +65,7 @@ public class SiteController {
     private final ModelGuideService modelGuideService;
     private final AppSiteProperties siteProperties;
     private final SiteVisibilityService siteVisibilityService;
+    private final ProductController product;
     private final ObjectMapper jsonMapper = new ObjectMapper();
 
     public SiteController(
@@ -72,17 +73,39 @@ public class SiteController {
             DecisionGuideService decisionGuideService,
             ModelGuideService modelGuideService,
             AppSiteProperties siteProperties,
-            SiteVisibilityService siteVisibilityService
+            SiteVisibilityService siteVisibilityService,
+            ProductController product
     ) {
         this.registryService = registryService;
         this.decisionGuideService = decisionGuideService;
         this.modelGuideService = modelGuideService;
         this.siteProperties = siteProperties;
         this.siteVisibilityService = siteVisibilityService;
+        this.product = product;
     }
 
     @GetMapping("/")
     public String home(Model model) {
+        if (product.active()) return product.home(model);
+        return resourceHome(model, "/");
+    }
+
+    @GetMapping("/resources/")
+    public String resources(Model model) {
+        if (!product.active()) throw new NotFoundException("Page not found.");
+        return resourceHome(model, "/resources/");
+    }
+
+    @GetMapping("/resources")
+    public RedirectView resourcesAlias() {
+        if (!product.active()) throw new NotFoundException("Page not found.");
+        var redirect = new RedirectView("/resources/");
+        redirect.setStatusCode(HttpStatus.MOVED_PERMANENTLY);
+        redirect.setExposeModelAttributes(false);
+        return redirect;
+    }
+
+    private String resourceHome(Model model, String path) {
         List<UtilityRecord> utilities = registryService.listPublishedUtilities();
         List<GuideRecord> guides = registryService.listPublishedGuides();
         List<GuideRecord> featuredGuides = guides.stream()
@@ -94,18 +117,23 @@ public class SiteController {
         Map<String, String> testerPaths = new LinkedHashMap<>();
         Map<String, String> testerLabels = new LinkedHashMap<>();
         for (UtilityRecord utility : utilities) {
-            String path = testerPath(utility);
-            if (path != null) {
-                testerPaths.put(utility.utilityId(), path);
+            String testerPage = testerPath(utility);
+            if (testerPage != null) {
+                testerPaths.put(utility.utilityId(), testerPage);
                 testerLabels.put(utility.utilityId(), testerLabel(utility));
             }
         }
-        model.addAttribute("page", page(
-                "BackflowVerdict | Identify the device, decide the next step, verify the rule",
+        boolean originalHome = path.equals("/");
+        var breadcrumbs = originalHome ? List.of(new BreadcrumbItem("Home", canonical("/")))
+                : List.of(new BreadcrumbItem("Home", canonical("/")), new BreadcrumbItem("Resources", canonical(path)));
+        PageMeta resources = page(
+                originalHome ? "BackflowVerdict | Identify the device, decide the next step, verify the rule"
+                        : "Backflow field guides and utility resources | BackflowPath",
                 "Identify a backflow preventer or vacuum breaker, check a leak or failed test, and verify the official local utility route.",
-                "/",
-                breadcrumbStructuredData(List.of(new BreadcrumbItem("Home", canonical("/"))))
-        ));
+                path,
+                breadcrumbStructuredData(breadcrumbs)
+        );
+        model.addAttribute("page", !originalHome && !product.indexable() ? resources.withNoindex(true) : resources);
         model.addAttribute("utilities", utilities);
         model.addAttribute("featuredUtilities", featuredUtilities);
         model.addAttribute("guides", guides);
@@ -392,7 +420,7 @@ public class SiteController {
         return "pages/partner-customer-guide-sample";
     }
 
-    @GetMapping({"/for-providers", "/for-providers/", "/pricing", "/pricing/"})
+    @GetMapping({"/for-providers", "/for-providers/"})
     public RedirectView legacyProviderAcquisitionRedirect() {
         RedirectView redirect = new RedirectView("/claim-listing");
         redirect.setStatusCode(HttpStatus.MOVED_PERMANENTLY);
@@ -423,6 +451,7 @@ public class SiteController {
         model.addAttribute("reportAcceptanceHints", reportAcceptanceHintsFor(utilities));
         model.addAttribute("portalNamesByUtility", portalNamesFor(utilities));
         model.addAttribute("portalHubPathsByUtility", portalHubPathsFor(utilities));
+        model.addAttribute("productActive", product.active());
         model.addAttribute("faqItems", faqItems);
         model.addAttribute("priorityRoutes", priorityRoutesForIntent("submit-backflow-report", 12));
         model.addAttribute("relatedGuides", guidesByPreferredSlugs(List.of(
@@ -1218,7 +1247,14 @@ public class SiteController {
 
     private List<SitemapEntry> coreSitemapEntries() {
         List<SitemapEntry> urls = new ArrayList<>();
-        urls.add(new SitemapEntry(canonical("/"), homeLastModified()));
+        if (!product.active() || product.indexable()) {
+            urls.add(new SitemapEntry(canonical("/"), homeLastModified()));
+        }
+        if (product.indexable()) {
+            urls.add(new SitemapEntry(canonical("/demo"), homeLastModified()));
+            urls.add(new SitemapEntry(canonical("/pricing"), homeLastModified()));
+            urls.add(new SitemapEntry(canonical("/resources/"), homeLastModified()));
+        }
         urls.add(new SitemapEntry(canonical("/about"), homeLastModified()));
         urls.add(new SitemapEntry(canonical("/methodology"), homeLastModified()));
         urls.add(new SitemapEntry(canonical("/editorial-standards"), homeLastModified()));

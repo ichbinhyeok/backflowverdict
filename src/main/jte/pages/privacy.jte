@@ -20,6 +20,18 @@
         </div>
     </section>
 
+    @if(page.productAvailable())
+        <section class="section section--tight">
+            <div class="container">
+                <article class="detail-card">
+                    <h2>BackflowPath workspace data</h2>
+                    <p>Companies store account and team details, customer and site records, test results, signatures, reports, invoices, and payment records so their authorized team can do its work.</p>
+                    <p>A company can share selected reports or invoices with customers and water suppliers. Its workspace administrator can export its records. For an account or workspace data request, <a href="/contact">contact BackflowPath</a>. For a report supplied by a testing company, contact that company.</p>
+                </article>
+            </div>
+        </section>
+    @endif
+
     <section class="section section--tight">
         <div class="container content-grid">
             <article class="detail-card">

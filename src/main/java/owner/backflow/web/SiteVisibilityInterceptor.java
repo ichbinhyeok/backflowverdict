@@ -9,9 +9,11 @@ import org.springframework.web.servlet.ModelAndView;
 @Component
 public class SiteVisibilityInterceptor implements HandlerInterceptor {
     private final SiteVisibilityService siteVisibilityService;
+    private final ProductController product;
 
-    public SiteVisibilityInterceptor(SiteVisibilityService siteVisibilityService) {
+    public SiteVisibilityInterceptor(SiteVisibilityService siteVisibilityService, ProductController product) {
         this.siteVisibilityService = siteVisibilityService;
+        this.product = product;
     }
 
     @Override
@@ -27,6 +29,7 @@ public class SiteVisibilityInterceptor implements HandlerInterceptor {
         Object page = modelAndView.getModel().get("page");
         if (page instanceof PageMeta pageMeta) {
             PageMeta adjusted = siteVisibilityService.apply(pageMeta, request);
+            if (product.active()) adjusted = adjusted.withProductAvailable();
             modelAndView.addObject("page", adjusted);
             if (adjusted.noindex()) {
                 response.setHeader("X-Robots-Tag", adjusted.robots());

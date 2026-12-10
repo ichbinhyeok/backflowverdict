@@ -13,8 +13,16 @@ public record PageMeta(
         String openGraphType,
         String requestHelpPath,
         LocalDate dateModified,
-        String socialImageAlt
+        String socialImageAlt,
+        boolean productAvailable
 ) {
+    public PageMeta(String title, String description, String canonicalUrl, boolean noindex,
+                    String structuredDataJson, String socialImageUrl, String openGraphType,
+                    String requestHelpPath, LocalDate dateModified, String socialImageAlt) {
+        this(title, description, canonicalUrl, noindex, structuredDataJson, socialImageUrl,
+                openGraphType, requestHelpPath, dateModified, socialImageAlt, false);
+    }
+
     public PageMeta(String title, String description, String canonicalUrl, boolean noindex) {
         this(title, description, canonicalUrl, noindex, null, null, null, null, null, null);
     }
@@ -89,7 +97,7 @@ public record PageMeta(
                 openGraphType,
                 value,
                 dateModified,
-                socialImageAlt
+                socialImageAlt, productAvailable
         );
     }
 
@@ -104,7 +112,7 @@ public record PageMeta(
                 openGraphType,
                 requestHelpPath,
                 dateModified,
-                socialImageAlt
+                socialImageAlt, productAvailable
         );
     }
 
@@ -119,7 +127,12 @@ public record PageMeta(
                 openGraphType,
                 requestHelpPath,
                 value,
-                socialImageAlt
+                socialImageAlt, productAvailable
         );
+    }
+
+    public PageMeta withProductAvailable() {
+        return new PageMeta(title, description, canonicalUrl, noindex, structuredDataJson, socialImageUrl,
+                openGraphType, requestHelpPath, dateModified, socialImageAlt, true);
     }
 }

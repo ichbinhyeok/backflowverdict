@@ -14,6 +14,7 @@
 @param java.util.List<FaqItem> faqItems = java.util.List.of()
 @param java.util.List<PriorityRoute> priorityRoutes = java.util.List.of()
 @param java.util.List<GuideRecord> relatedGuides = java.util.List.of()
+@param boolean productActive = false
 
 @template.layouts.verdict(page = page, content = @`
     <section class="bv-submit-hero">
@@ -22,6 +23,13 @@
             <div class="bv-submit-rule"><span>Do not stop at “passed”</span><p>Confirm who may submit, which identifier is required, and what proves acceptance.</p></div>
         </div>
     </section>
+    @if (productActive)
+        <aside class="bv-section" aria-label="For backflow testers">
+            <div class="bv-shell bv-route__actions">
+                <a href="/demo">For testers: try a sample inspection in BackflowPath</a>
+            </div>
+        </aside>
+    @endif
     <section class="bv-section bv-local">
         <div class="bv-shell bv-local__grid">
             <div><p class="bv-kicker">Search ${utilities.size()} official workflows</p><h2>Start with the utility</h2><p>Use the name on the notice or water bill, not only the city where the property sits.</p></div>
