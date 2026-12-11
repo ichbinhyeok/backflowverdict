@@ -43,7 +43,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/app.css?v=20260712">
-    <script defer src="/analytics.js?v=20261012"></script>
+    <script defer src="/analytics.js?v=20261211-acquisition"></script>
     @if (SiteRuntimeConfig.googleAnalyticsMeasurementId() != null && !SiteRuntimeConfig.googleAnalyticsMeasurementId().isBlank())
         <script async src="https://www.googletagmanager.com/gtag/js?id=${SiteRuntimeConfig.googleAnalyticsMeasurementId()}"></script>
         <script>

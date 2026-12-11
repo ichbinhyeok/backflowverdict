@@ -27,6 +27,8 @@
                     <h2>BackflowPath workspace data</h2>
                     <p>Companies store account and team details, customer and site records, test results, signatures, reports, invoices, and payment records so their authorized team can do its work.</p>
                     <p>A company can share selected reports or invoices with customers and water suppliers. Its workspace administrator can export its records. For an account or workspace data request, <a href="/contact">contact BackflowPath</a>. For a report supplied by a testing company, contact that company.</p>
+                    <h3>Resource visits and signup</h3>
+                    <p>A first-party cookie remembers the public resource page you arrived on and the type of referral for up to 30 days. If you open a workspace, we use this information to count signups and first completed reports by page. These counts use a workspace identifier and exclude customer details, inspection readings, and signatures.</p>
                 </article>
             </div>
         </section>
