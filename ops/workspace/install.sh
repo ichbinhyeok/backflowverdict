@@ -37,7 +37,9 @@ rollback() {
 }
 trap rollback ERR
 
-printf 'DESK_RUN_UID=%s\nDESK_RUN_GID=%s\n' "$(id -u)" "$(id -g)" > .env
+acquisition_token_hash=$(printf %s "${APP_OPS_VERIFICATION_TOKEN:?}" | sha256sum)
+printf 'DESK_RUN_UID=%s\nDESK_RUN_GID=%s\nDESK_ACQUISITION_TOKEN_SHA256=%s\n' \
+  "$(id -u)" "$(id -g)" "${acquisition_token_hash%% *}" > .env
 install -m 600 "$release/field-desk.jar" field-desk.jar.new
 mv -f field-desk.jar.new field-desk.jar
 install -m 600 "$release/compose.yml" compose.yml
@@ -47,6 +49,11 @@ methods=/workspace/api/auth/methods
 curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 3 \
   -H 'X-Forwarded-Proto: https' "http://127.0.0.1:18394$methods" -o "$backup/methods.json"
 python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["passwordRegistration"] is True' "$backup/methods.json"
+summary=http://127.0.0.1:18394/workspace/api/ops/acquisition
+test "$(curl --silent --show-error -H 'X-Forwarded-Proto: https' "$summary" -o /dev/null -w '%{http_code}')" = 401
+curl --fail --silent --show-error -H 'X-Forwarded-Proto: https' \
+  -H "Authorization: Bearer $APP_OPS_VERIFICATION_TOKEN" "$summary" -o "$backup/acquisition.json"
+python3 -c 'import json, sys; assert isinstance(json.load(open(sys.argv[1])), list)' "$backup/acquisition.json"
 bash "$release/install-origin-tls.sh"
 nginx_attempted=true
 sudo -n python3 "$updater" --workspace --backup-dir "$backup/nginx"

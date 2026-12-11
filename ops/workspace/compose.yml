@@ -16,6 +16,7 @@ services:
       SERVER_TOMCAT_THREADS_MAX: 30
       DESK_DB_URL: "jdbc:h2:file:/app/store/fielddesk;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;WRITE_DELAY=0"
       DESK_BACKUP_DIR: /app/store/backups
+      DESK_ACQUISITION_TOKEN_SHA256: "${DESK_ACQUISITION_TOKEN_SHA256:?}"
     mem_limit: 700m
     volumes:
       - ./field-desk.jar:/app/field-desk.jar:ro

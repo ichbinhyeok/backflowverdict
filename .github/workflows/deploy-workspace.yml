@@ -23,6 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Verify nginx scope and fetch workspace artifact from draft
         env:
           GH_TOKEN: ${{ github.token }}
@@ -37,6 +42,9 @@ jobs:
           asset=$(find_asset backflow-field-desk.jar)
           gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > ops/workspace/field-desk.jar
           (cd ops/workspace && sha256sum --check field-desk.sha256)
+          python3 ops/workspace/activation/build.py ops/workspace/field-desk.jar ops/workspace/tracked-field-desk.jar
+          mv ops/workspace/tracked-field-desk.jar ops/workspace/field-desk.jar
+          (cd ops/workspace && sha256sum field-desk.jar > field-desk.sha256)
           cert=$(find_asset backflowpath-origin.pem)
           gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$cert" > ops/workspace/backflowpath-origin.pem
           curl --fail --silent --show-error --retry 3 'https://developers.cloudflare.com/ssl/static/origin_ca_rsa_root.pem' -o ops/workspace/origin-ca-root.pem
@@ -53,13 +61,18 @@ jobs:
 
       - name: Start workspace and attach the HTTPS route
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          APP_OPS_VERIFICATION_TOKEN: ${{ secrets.APP_OPS_VERIFICATION_TOKEN }}
         with:
           host: ${{ secrets.OCI_HOST }}
           username: ${{ secrets.OCI_USERNAME }}
           key: ${{ secrets.OCI_KEY }}
+          envs: APP_OPS_VERIFICATION_TOKEN
           script: bash "$HOME/deploy/backflowpath-workspace/release/ops/workspace/install.sh"
 
       - name: Verify public entrypoints over HTTPS
+        env:
+          APP_OPS_VERIFICATION_TOKEN: ${{ secrets.APP_OPS_VERIFICATION_TOKEN }}
         run: |
           set -euo pipefail
           base=https://backflowpath.com
@@ -68,5 +81,9 @@ jobs:
           grep -Fi 'x-robots-tag: noindex' /tmp/desk.headers
           grep -Fi 'x-desk-origin-transport: https' /tmp/desk.headers
           curl --fail --silent --show-error "$base/workspace/api/auth/methods" | jq -e .passwordRegistration
+          summary="$base/workspace/api/ops/acquisition"
+          test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$summary")" = 401
+          curl --fail --silent --show-error -H "Authorization: Bearer $APP_OPS_VERIFICATION_TOKEN" "$summary" |
+            jq -e 'type == "array"'
           curl --fail --silent --show-error "$base/backflow-preventer-installation/" -o /tmp/guide.html
           grep -Fqi 'Build my installer brief' /tmp/guide.html
