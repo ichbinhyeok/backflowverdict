@@ -1,0 +1,35 @@
+name: BackflowPath real mail canary
+
+on:
+  push:
+    branches: ["codex/site-record-mail-canary"]
+    paths: [".github/workflows/workspace-mail-canary.yml", "ops/workspace/mail_canary.py"]
+
+permissions:
+  contents: read
+
+jobs:
+  self-mail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch the exact workspace release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          asset=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate |
+            jq -ers 'flatten | map(select(.tag_name == "workspace-beta-20261210" and .draft == true)) | .[0].assets[]
+              | select(.name == "backflow-field-desk-site-record-20261211.jar" and .state == "uploaded") | .id')
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > field-desk.jar
+          sha256sum --check ops/workspace/field-desk.sha256
+          python3 ops/workspace/activation/build.py field-desk.jar workspace-canary.jar
+      - name: Send one signup code and one synthetic invoice to the owner
+        env:
+          SPRING_MAIL_PASSWORD: ${{ secrets.SPRING_MAIL_PASSWORD }}
+        run: python3 ops/workspace/mail_canary.py workspace-canary.jar
