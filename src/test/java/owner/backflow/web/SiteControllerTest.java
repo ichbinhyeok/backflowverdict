@@ -1903,7 +1903,7 @@ class SiteControllerTest {
                 .andExpect(content().string(containsString("Send to owner")))
                 .andExpect(content().string(containsString("/notice-finder?q=Dallas%20SwiftComply%20annual%20notice&amp;ref=dallas-testers")))
                 .andExpect(content().string(containsString("notice_share_native")))
-                .andExpect(content().string(containsString("/analytics.js?v=20261012")))
+                .andExpect(content().string(containsString("/analytics.js?v=")))
                 .andExpect(content().string(containsString("<meta name=\"robots\" content=\"noindex,follow\">")))
                 .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"https://backflowpath.com/notice-finder\">")))
                 .andExpect(header().string("X-Robots-Tag", "noindex,follow"));

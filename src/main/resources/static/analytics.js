@@ -1,6 +1,30 @@
 (function () {
     'use strict';
     var path = window.location.pathname;
+
+    function rememberAcquisitionLanding() {
+        var cookieName = 'bfp_acquisition';
+        var robots = document.querySelector('meta[name="robots"]');
+        if (!robots || robots.content.indexOf('noindex') !== -1 ||
+            path.length > 220 || !/^\/(?:[a-z0-9][a-z0-9-]*\/)*[a-z0-9][a-z0-9-]*\/?$/.test(path) ||
+            /^\/(?:admin|ops|workspace|contact|privacy|about|demo|pricing|resources|claim-listing|get-help|leads|partners)(?:\/|$)/.test(path) ||
+            document.cookie.split(';').some(function (entry) { return entry.trim().indexOf(cookieName + '=') === 0; })) return;
+
+        var params = new URL(window.location.href).searchParams;
+        if (['gclid', 'dclid', 'gbraid', 'wbraid', 'msclkid'].some(function (key) { return params.has(key); }) ||
+            /^(?:paid|cpc|ppc|cpm|display|affiliate)/i.test(params.get('utm_medium') || '')) return;
+        var referrer = document.referrer ? new URL(document.referrer) : null;
+        if (referrer && referrer.origin === window.location.origin) return;
+
+        var source = 'resource';
+        if (referrer && /^(?:www\.)?google\.(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})$/.test(referrer.hostname)) source = 'google_search';
+        if (referrer && /^(?:www\.)?bing\.com$/.test(referrer.hostname)) source = 'bing_search';
+
+        document.cookie = cookieName + '=' + encodeURIComponent(source + '|' + path) +
+            '; Path=/; Max-Age=2592000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '');
+    }
+
+    rememberAcquisitionLanding();
     var guide = document.querySelector('[data-guide-slug]');
     var model = document.querySelector('[data-model-guide]');
     var referral = new URL(window.location.href).searchParams.get('ref');
