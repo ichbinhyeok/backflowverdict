@@ -10,12 +10,27 @@ from uuid import uuid4
 import json
 import os
 import socket
+import smtplib
 import ssl
 import subprocess
 import sys
 import time
 
 RECIPIENT = "shinhyeok22@gmail.com"
+
+
+def confirm_relay_login():
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=12) as relay:
+            relay.starttls(context=ssl.create_default_context())
+            relay.login(RECIPIENT, os.environ["SPRING_MAIL_PASSWORD"])
+    except smtplib.SMTPAuthenticationError as error:
+        raise SystemExit(f"Gmail rejected the configured application credential (SMTP {error.smtp_code}).") from None
+    except smtplib.SMTPResponseException as error:
+        raise SystemExit(f"Gmail SMTP preflight returned status {error.smtp_code}.") from None
+    except OSError as error:
+        raise SystemExit(f"Gmail SMTP preflight could not connect ({type(error).__name__}).") from None
+    print("Authenticated Gmail SMTP connection established.", flush=True)
 
 
 @contextmanager
@@ -40,8 +55,8 @@ def serve(jar, root, tls, team=None):
         f"--server.ssl.key-store={root / 'https.p12'}", "--server.ssl.key-store-type=PKCS12",
         "--server.ssl.key-store-password=local-canary",
         f"--spring.datasource.url=jdbc:h2:file:{root / 'fixture'};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;WRITE_DELAY=0",
-        "--spring.mail.properties.mail.smtp.auth=true", "--spring.mail.properties.mail.smtp.starttls.enable=true",
-        "--spring.mail.properties.mail.smtp.starttls.required=true",
+        "--spring.mail.properties[mail.smtp.auth]=true", "--spring.mail.properties[mail.smtp.starttls.enable]=true",
+        "--spring.mail.properties[mail.smtp.starttls.required]=true",
     ]
     with (root / "server.log").open("wb") as log:
         process = subprocess.Popen(args, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -84,6 +99,7 @@ def serve(jar, root, tls, team=None):
 def main():
     if not os.environ.get("SPRING_MAIL_PASSWORD"):
         raise SystemExit("The existing SMTP secret is unavailable.")
+    confirm_relay_login()
     jar = Path(sys.argv[1]).resolve(strict=True)
     with TemporaryDirectory(prefix="backflow-real-mail-") as directory:
         root = Path(directory)
