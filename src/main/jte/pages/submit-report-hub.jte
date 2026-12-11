@@ -55,15 +55,15 @@
                                 <details class="bv-report-sample">
                                     <summary>Try a ${guide.city()} sample report</summary>
                                     <div class="bv-report-sample__body">
-                                        <p>Practice on an example double check valve assembly. The PDF uses ${guide.supplier()} and the readings you enter.</p>
+                                        <p>Practice on an example double check valve assembly. The PNWS-AWWA form shows ${guide.supplier()} and the readings you enter.</p>
                                         <form action="${guide.samplePath()}" method="get" target="_blank" rel="noopener"
                                               data-report-sample-form="${guide.slug()}">
                                             <div class="bv-report-sample__readings">
-                                                <label>Check 1 (psi)
+                                                <label>Check 1 (psid)
                                                     <input name="check1" type="text" inputmode="decimal" maxlength="4"
                                                            pattern="[0-9]{1,2}([.][0-9])?" value="2.5" required>
                                                 </label>
-                                                <label>Check 2 (psi)
+                                                <label>Check 2 (psid)
                                                     <input name="check2" type="text" inputmode="decimal" maxlength="4"
                                                            pattern="[0-9]{1,2}([.][0-9])?" value="2.0" required>
                                                 </label>

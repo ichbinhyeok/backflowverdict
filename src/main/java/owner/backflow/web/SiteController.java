@@ -485,7 +485,7 @@ public class SiteController {
         }
         OregonReportGuide guide = OregonReportGuide.find(citySlug);
         if (!ReportSamplePdf.isReading(check1) || !ReportSamplePdf.isReading(check2)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter readings from 0 to 99.9 psi, with at most one decimal place.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter readings from 0 to 99.9 psid, with at most one decimal place.");
         }
 
         return ResponseEntity.ok()

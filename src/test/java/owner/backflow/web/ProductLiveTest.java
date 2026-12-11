@@ -2,6 +2,7 @@ package owner.backflow.web;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,9 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.awt.geom.Rectangle2D;
 import java.util.List;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.PDFTextStripperByArea;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -80,13 +83,30 @@ class ProductLiveTest {
                     .andExpect(header().string("X-Robots-Tag", "noindex"))
                     .andExpect(header().string("Cache-Control", "no-store"))
                     .andReturn().getResponse().getContentAsByteArray();
-            try (var document = Loader.loadPDF(pdf)) {
+            try (var file = ReportSamplePdf.class.getResourceAsStream(ReportSamplePdf.TEMPLATE_PATH);
+                 var original = Loader.loadPDF(file.readAllBytes());
+                 var document = Loader.loadPDF(pdf)) {
                 String text = new PDFTextStripper().getText(document);
-                assertTrue(text.contains(guide.supplier()));
-                assertTrue(text.contains("8.1 psi") && text.contains("5.7 psi"));
-                assertTrue(text.contains("DO NOT FILE"));
+                assertEquals(1, document.getNumberOfPages());
+                assertTrue(text.contains("PREVENTER REPORT"));
+                assertTrue(text.contains("TRAINING SAMPLE - DO NOT FILE"));
                 assertFalse(OregonReportGuide.ALL.stream()
                         .anyMatch(other -> !other.equals(guide) && text.contains(other.supplier())));
+
+                var fields = new PDFTextStripperByArea();
+                var form = original.getDocumentCatalog().getAcroForm();
+                var bounds = original.getPage(0).getCropBox();
+                for (String name : List.of("WATER_SUPPLIER", "CHECK1_PSID", "CHECK2_PSID")) {
+                    var rect = form.getField(name).getWidgets().getFirst().getRectangle();
+                    fields.addRegion(name, new Rectangle2D.Float(
+                            rect.getLowerLeftX() - bounds.getLowerLeftX(),
+                            bounds.getUpperRightY() - rect.getUpperRightY(),
+                            rect.getWidth(), rect.getHeight()));
+                }
+                fields.extractRegions(document.getPage(0));
+                assertEquals(guide.supplier(), fields.getTextForRegion("WATER_SUPPLIER").replace("_", "").strip());
+                assertEquals("8.1", fields.getTextForRegion("CHECK1_PSID").strip());
+                assertEquals("5.7", fields.getTextForRegion("CHECK2_PSID").strip());
             }
         }
         mvc.perform(get("/submit-backflow-report/samples/portland.pdf")
