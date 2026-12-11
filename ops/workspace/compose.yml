@@ -17,6 +17,10 @@ services:
       DESK_DB_URL: "jdbc:h2:file:/app/store/fielddesk;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;WRITE_DELAY=0"
       DESK_BACKUP_DIR: /app/store/backups
       DESK_ACQUISITION_TOKEN_SHA256: "${DESK_ACQUISITION_TOKEN_SHA256:?}"
+      DESK_MAIL_RESEND_API_KEY: "${DESK_RESEND_API_KEY:-}"
+      DESK_AUTH_EMAIL_FROM: "${DESK_RESEND_FROM:-}"
+      DESK_MAIL_FROM: "${DESK_RESEND_FROM:-}"
+      DESK_MAIL_TEAMS: "${DESK_MAIL_TEAMS:-}"
     mem_limit: 700m
     volumes:
       - ./field-desk.jar:/app/field-desk.jar:ro

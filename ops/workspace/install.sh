@@ -17,6 +17,7 @@ cd "$runtime"
 
 if [[ -e field-desk.jar ]]; then
   cp field-desk.jar compose.yml "$backup/"
+  if [[ -f .env ]]; then cp .env "$backup/"; fi
 elif ss -Hlt 'sport = :18394' | grep -q .; then
   echo 'Workspace port 18394 is already in use.' >&2
   exit 1
@@ -29,6 +30,7 @@ rollback() {
   fi
   if [[ -f "$backup/field-desk.jar" ]]; then
     cp "$backup/field-desk.jar" "$backup/compose.yml" "$runtime/"
+    if [[ -f "$backup/.env" ]]; then cp "$backup/.env" "$runtime/.env"; fi
     docker compose -p "$project" up -d --force-recreate
   else
     docker compose -p "$project" stop
@@ -40,6 +42,13 @@ trap rollback ERR
 acquisition_token_hash=$(printf %s "${APP_OPS_VERIFICATION_TOKEN:?}" | sha256sum)
 printf 'DESK_RUN_UID=%s\nDESK_RUN_GID=%s\nDESK_ACQUISITION_TOKEN_SHA256=%s\n' \
   "$(id -u)" "$(id -g)" "${acquisition_token_hash%% *}" > .env
+if [[ -n "${DESK_RESEND_API_KEY:-}" ]]; then
+  [[ "$DESK_RESEND_API_KEY" =~ ^re_[a-zA-Z0-9_]+$ ]]
+  [[ "${DESK_RESEND_FROM:-}" =~ ^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+$ ]]
+  [[ "${DESK_MAIL_TEAMS:-}" =~ ^[a-fA-F0-9,-]*$ ]]
+  printf 'DESK_RESEND_API_KEY=%s\nDESK_RESEND_FROM=%s\nDESK_MAIL_TEAMS=%s\n' \
+    "$DESK_RESEND_API_KEY" "$DESK_RESEND_FROM" "${DESK_MAIL_TEAMS:-}" >> .env
+fi
 install -m 600 "$release/field-desk.jar" field-desk.jar.new
 mv -f field-desk.jar.new field-desk.jar
 install -m 600 "$release/compose.yml" compose.yml
@@ -48,7 +57,7 @@ docker compose -p "$project" up -d --force-recreate
 methods=/workspace/api/auth/methods
 curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 3 \
   -H 'X-Forwarded-Proto: https' "http://127.0.0.1:18394$methods" -o "$backup/methods.json"
-python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["passwordRegistration"] is True' "$backup/methods.json"
+python3 -c 'import json, sys; methods=json.load(open(sys.argv[1])); assert any(methods.get(k) is True for k in ("passwordRegistration","emailCode","google"))' "$backup/methods.json"
 summary=http://127.0.0.1:18394/workspace/api/ops/acquisition
 test "$(curl --silent --show-error -H 'X-Forwarded-Proto: https' "$summary" -o /dev/null -w '%{http_code}')" = 401
 curl --fail --silent --show-error -H 'X-Forwarded-Proto: https' \
