@@ -11,7 +11,7 @@ permissions:
 jobs:
   self-mail:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -29,7 +29,30 @@ jobs:
           gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > field-desk.jar
           sha256sum --check ops/workspace/field-desk.sha256
           python3 ops/workspace/activation/build.py field-desk.jar workspace-canary.jar
-      - name: Send one signup code and one synthetic invoice to the owner
+      - name: Stage the canary in its own directory on the workspace host
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USERNAME }}
+          key: ${{ secrets.OCI_KEY }}
+          source: "workspace-canary.jar,ops/workspace/mail_canary.py"
+          target: "~/deploy/backflowpath-workspace/mail-canary-${{ github.run_id }}-${{ github.run_attempt }}"
+      - name: Test SMTP delivery from an isolated workspace on the production host
+        uses: appleboy/ssh-action@v1.0.3
         env:
           SPRING_MAIL_PASSWORD: ${{ secrets.SPRING_MAIL_PASSWORD }}
-        run: python3 ops/workspace/mail_canary.py workspace-canary.jar
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USERNAME }}
+          key: ${{ secrets.OCI_KEY }}
+          envs: SPRING_MAIL_PASSWORD
+          script: |
+            set -Eeuo pipefail
+            umask 077
+            qa_dir="$HOME/deploy/backflowpath-workspace/mail-canary-${{ github.run_id }}-${{ github.run_attempt }}"
+            chmod 700 "$qa_dir"
+            export GITHUB_RUN_ID="${{ github.run_id }}"
+            export TMPDIR="$qa_dir"
+            export JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=2"
+            export DESK_CANARY_JAVA="docker run --rm --network host --memory=512m --cpus=1 --user $(id -u):$(id -g) --volume \"$qa_dir:$qa_dir\" --env SPRING_MAIL_PASSWORD --env SPRING_MAIL_HOST --env SPRING_MAIL_PORT --env SPRING_MAIL_USERNAME --env DESK_AUTH_EMAIL_FROM --env DESK_MAIL_FROM --env DESK_MAIL_TEAMS --env JAVA_TOOL_OPTIONS eclipse-temurin:21-jre-jammy java"
+            python3 "$qa_dir/ops/workspace/mail_canary.py" "$qa_dir/workspace-canary.jar"
