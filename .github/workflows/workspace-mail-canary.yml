@@ -6,7 +6,7 @@ on:
     paths: [".github/workflows/workspace-mail-canary.yml", "ops/workspace/mail_canary.py"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   self-mail:
