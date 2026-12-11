@@ -122,6 +122,9 @@ class ProductLiveTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("https://backflowpath.com/workspace/#signup")));
+        mvc.perform(get("/demo"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("https://backflowpath.com/workspace/#demo")));
         mvc.perform(get("/resources"))
                 .andExpect(status().isMovedPermanently())
                 .andExpect(header().string("Location", "/resources/"));

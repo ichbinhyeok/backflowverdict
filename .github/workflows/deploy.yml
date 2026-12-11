@@ -248,7 +248,7 @@ jobs:
             if [ "$APP_PRODUCT_MODE" = "live" ]; then
               smoke_path "/" "Backflow testing software for small contractors"
               smoke_path "/" "$APP_PRODUCT_WORKSPACE_URL/#signup"
-              smoke_path "/demo" "Open the sample workspace"
+              smoke_path "/demo" "$APP_PRODUCT_WORKSPACE_URL/#demo"
               smoke_path "/pricing" "Free during beta"
               smoke_path "/resources/" "What happened with your water-control device?"
             else

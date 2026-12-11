@@ -21,6 +21,7 @@
                 <li>Scheduling, mobile readings, and signatures</li>
                 <li>Approved report PDFs and supplier filing guidance</li>
                 <li>Customer invoices and payment records</li>
+                <li>Upcoming tests, retests, and annual due dates</li>
             </ul>
         </section>
     </section>

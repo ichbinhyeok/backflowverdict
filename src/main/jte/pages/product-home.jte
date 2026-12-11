@@ -20,11 +20,11 @@
     </section>
     <section class="bp-workflow">
         <div class="bp-wrap">
-            <h2>Take a visit through to payment</h2>
+            <h2>Run a full day of backflow testing</h2>
             <ol class="bp-steps">
                 <li><h3>Set up the visit</h3><p>Bring in your site list and group timed appointments and drop-in stops into one day.</p></li>
                 <li><h3>Test and sign</h3><p>Open the right assembly, enter readings, and save your work on prepared visits when you’re offline.</p></li>
-                <li><h3>Report and invoice</h3><p>Prepare the supplier copy, send the customer report with their invoice, and track payment.</p></li>
+                <li><h3>Close out and come back</h3><p>Prepare supplier reports and customer invoices in batches. Track payment, open submissions, and which assemblies are due for another test.</p></li>
             </ol>
         </div>
     </section>
