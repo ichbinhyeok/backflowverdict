@@ -39,7 +39,7 @@ jobs:
           find_asset() {
             jq -esr --arg tag "$tag" --arg name "$1" 'flatten | map(select(.tag_name == $tag and .draft == true)) | .[0].assets[] | select(.name == $name and .state == "uploaded") | .id' <<< "$releases"
           }
-          asset=$(find_asset backflow-field-desk.jar)
+          asset=$(find_asset backflow-field-desk-site-record-20261211.jar)
           gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > ops/workspace/field-desk.jar
           (cd ops/workspace && sha256sum --check field-desk.sha256)
           python3 ops/workspace/activation/build.py ops/workspace/field-desk.jar ops/workspace/tracked-field-desk.jar
