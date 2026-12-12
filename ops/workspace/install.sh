@@ -15,6 +15,46 @@ cd "$release"
 sha256sum --check field-desk.sha256
 cd "$runtime"
 
+if [[ -n "${DESK_RESEND_API_KEY:-}" ]]; then
+  [[ "$DESK_RESEND_API_KEY" =~ ^re_[a-zA-Z0-9_-]+$ ]]
+  [[ "${DESK_RESEND_FROM:-}" =~ ^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+$ ]]
+  [[ "${DESK_MAIL_TEAMS:-}" =~ ^[a-fA-F0-9,-]*$ ]]
+  python3 - <<'PY'
+import os
+import json
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from uuid import UUID, uuid4
+
+api_key = os.environ["DESK_RESEND_API_KEY"]
+sender = os.environ.get("DESK_RESEND_FROM", "")
+prior = Path(".env")
+if prior.is_file():
+    values = prior.read_text().splitlines()
+    if f"DESK_RESEND_API_KEY={api_key}" in values and f"DESK_RESEND_FROM={sender}" in values:
+        raise SystemExit(0)
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+req = Request("https://api.resend.com/emails", method="POST",
+    headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json",
+             "Idempotency-Key": "backflowpath-deploy-" + str(uuid4())},
+    data=json.dumps({"from": sender, "to": ["delivered@resend.dev"],
+        "subject": "BackflowPath deployment verification", "text": "Resend delivery simulator."}).encode())
+try:
+    with build_opener(NoRedirect()).open(req, timeout=12) as response:
+        UUID(json.load(response)["id"])
+except HTTPError as error:
+    raise SystemExit(f"Resend preflight rejected the sender or key (HTTP {error.code}).") from None
+except (OSError, ValueError, KeyError):
+    raise SystemExit("Resend preflight could not confirm acceptance.") from None
+print("Resend accepted the delivery simulator request.")
+PY
+fi
+
 if [[ -e field-desk.jar ]]; then
   cp field-desk.jar compose.yml "$backup/"
   if [[ -f .env ]]; then cp .env "$backup/"; fi
@@ -43,9 +83,6 @@ acquisition_token_hash=$(printf %s "${APP_OPS_VERIFICATION_TOKEN:?}" | sha256sum
 printf 'DESK_RUN_UID=%s\nDESK_RUN_GID=%s\nDESK_ACQUISITION_TOKEN_SHA256=%s\n' \
   "$(id -u)" "$(id -g)" "${acquisition_token_hash%% *}" > .env
 if [[ -n "${DESK_RESEND_API_KEY:-}" ]]; then
-  [[ "$DESK_RESEND_API_KEY" =~ ^re_[a-zA-Z0-9_]+$ ]]
-  [[ "${DESK_RESEND_FROM:-}" =~ ^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+$ ]]
-  [[ "${DESK_MAIL_TEAMS:-}" =~ ^[a-fA-F0-9,-]*$ ]]
   printf 'DESK_RESEND_API_KEY=%s\nDESK_RESEND_FROM=%s\nDESK_MAIL_TEAMS=%s\n' \
     "$DESK_RESEND_API_KEY" "$DESK_RESEND_FROM" "${DESK_MAIL_TEAMS:-}" >> .env
 fi
