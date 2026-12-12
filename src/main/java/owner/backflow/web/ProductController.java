@@ -50,8 +50,9 @@ public class ProductController {
     @GetMapping({"/demo", "/demo/"})
     String demo(Model model) {
         if (!active()) throw new NotFoundException("Page not found.");
+        model.addAttribute("practiceGuide", OregonReportGuide.find("portland"));
         return page(model, "/demo", "product-demo", "Try a sample backflow inspection",
-                "Use a sample property to record backflow test readings, sign an inspection and preview a report.");
+                "Record two practice readings, sign an inspection and preview a Portland report without creating an account.");
     }
 
     @GetMapping({"/pricing", "/pricing/"})

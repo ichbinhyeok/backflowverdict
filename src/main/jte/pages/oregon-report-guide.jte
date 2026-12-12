@@ -4,7 +4,8 @@
 @param OregonReportGuide guide
 @param String workspace
 
-@template.layouts.verdict(page = page, content = @`
+!{ var portlandPractice = guide.slug().equals("portland") && !workspace.isBlank(); }
+@template.layouts.verdict(page = page, inspectionPractice = portlandPractice, content = @`
     <section class="bv-submit-hero">
         <div class="bv-shell bv-submit-hero__grid">
             <div>
@@ -34,9 +35,14 @@
                 <p>${guide.preparation()}</p>
                 <p>Keep a copy of the report and your submission record. Contact the water supplier if you need to verify that they recorded it.</p>
                 <a href="${guide.sourceUrl()}">Read the official ${guide.city()} instructions</a>
+                @if (portlandPractice)
+                    <div class="bv-route__actions"><a href="#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">Try the report workflow</a></div>
+                @endif
             </div>
         </div>
-        @if (!workspace.isBlank())
+        @if (portlandPractice)
+            <div class="bp-guide-practice">@template.components.report-practice(guide = guide, workspace = workspace)</div>
+        @elseif (!workspace.isBlank())
             <aside class="bv-route" aria-labelledby="tester-software">
                 <div><h2 id="tester-software">For backflow testing companies</h2></div>
                 <div>

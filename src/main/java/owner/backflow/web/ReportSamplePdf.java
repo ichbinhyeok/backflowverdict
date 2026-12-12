@@ -26,7 +26,7 @@ final class ReportSamplePdf {
         return READING.matcher(value).matches();
     }
 
-    static byte[] render(OregonReportGuide guide, String check1, String check2) {
+    static byte[] render(OregonReportGuide guide, String check1, String check2, boolean signed) {
         try (var document = Loader.loadPDF(TEMPLATE);
              var output = new ByteArrayOutputStream()) {
             var form = document.getDocumentCatalog().getAcroForm();
@@ -42,7 +42,7 @@ final class ReportSamplePdf {
             form.flatten();
 
             document.getDocumentInformation().setTitle("BackflowPath - PNWS-AWWA training sample");
-            addTrainingBanner(document);
+            addTrainingMarks(document, signed);
             document.save(output);
             return output.toByteArray();
         } catch (IOException exception) {
@@ -50,7 +50,7 @@ final class ReportSamplePdf {
         }
     }
 
-    private static void addTrainingBanner(PDDocument document) throws IOException {
+    private static void addTrainingMarks(PDDocument document, boolean signed) throws IOException {
         var page = document.getPage(0);
         var bounds = page.getCropBox();
         float sideMargin = 18;
@@ -66,6 +66,13 @@ final class ReportSamplePdf {
             stream.newLineAtOffset(left + 8, bottom + 8);
             stream.showText("TRAINING SAMPLE - DO NOT FILE");
             stream.endText();
+            if (signed) {
+                stream.beginText();
+                stream.setFont(BANNER_FONT, 7);
+                stream.newLineAtOffset(22, 105);
+                stream.showText("/s/ Avery Reed (sample)");
+                stream.endText();
+            }
         }
     }
 

@@ -1,5 +1,12 @@
 # Context Tracker
 
+## 2026-12-12 — Portland practice and search activation
+
+- Current status. Portland's existing submission guide places the official route first. Its interactive practice produces a signed and watermarked PNWS-AWWA training PDF and links to free signup. The public home, sample and pricing pages explain the day schedule, test, supplier report and customer invoice using screenshots from the sample workspace.
+- Latest decision. Keep the existing public paths. Measure the first recognized organic landing and count report issuance per workspace. A second visit can happen on the same day. Returning means issuing a report on a separate visit on a different Portland calendar day.
+- Workspace scope. A first-party sample completion flag survives signup. The protected acquisition summary returns aggregate signup, sample signup, first report, second inspection and later-day return counts by landing page and source. A practice PDF never creates a workspace report.
+- Next review. Compare portal guidance and customer intent using observed organic cohorts after they have had time to run another inspection. The open commercial question is how often search visitors become repeat working accounts.
+
 ## 2026-10-12 — post-expansion search submissions
 
 - User expressly requested sitemap and manual submissions. Re-submitted sitemap index, main and priority XML; all three accepted and confirmed at 11:04:42 UTC. Main downloaded at 11:04:45 UTC with zero reported warnings/errors; other two downloads remained pending at the subsequent read.

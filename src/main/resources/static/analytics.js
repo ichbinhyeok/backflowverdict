@@ -6,8 +6,8 @@
         var cookieName = 'bfp_acquisition';
         var robots = document.querySelector('meta[name="robots"]');
         if (!robots || robots.content.indexOf('noindex') !== -1 ||
-            path.length > 220 || !/^\/(?:[a-z0-9][a-z0-9-]*\/)*[a-z0-9][a-z0-9-]*\/?$/.test(path) ||
-            /^\/(?:admin|ops|workspace|contact|privacy|about|demo|pricing|resources|claim-listing|get-help|leads|partners)(?:\/|$)/.test(path) ||
+            path.length > 220 || (path !== '/' && !/^\/(?:[a-z0-9][a-z0-9-]*\/)*[a-z0-9][a-z0-9-]*\/?$/.test(path)) ||
+            /^\/(?:admin|ops|workspace|contact|privacy|about|claim-listing|get-help|leads|partners)(?:\/|$)/.test(path) ||
             document.cookie.split(';').some(function (entry) { return entry.trim().indexOf(cookieName + '=') === 0; })) return;
 
         var params = new URL(window.location.href).searchParams;
@@ -19,6 +19,9 @@
         var source = 'resource';
         if (referrer && /^(?:www\.)?google\.(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})$/.test(referrer.hostname)) source = 'google_search';
         if (referrer && /^(?:www\.)?bing\.com$/.test(referrer.hostname)) source = 'bing_search';
+
+        var productPage = path === '/' || /^\/(?:demo|pricing|resources)\/?$/.test(path);
+        if (source === 'resource' && productPage) return;
 
         document.cookie = cookieName + '=' + encodeURIComponent(source + '|' + path) +
             '; Path=/; Max-Age=2592000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '');

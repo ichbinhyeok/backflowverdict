@@ -3,6 +3,7 @@
 @import gg.jte.Content
 @param PageMeta page
 @param Content content
+@param boolean inspectionPractice = false
 
 <!DOCTYPE html>
 <html lang="en">
@@ -34,7 +35,11 @@
     <link rel="stylesheet" href="/verdict.css?v=20261210-report-sample">
     <link rel="stylesheet" href="/field-desk.css?v=20261118-reference-review">
     @if (!page.canonicalUrl().contains("/admin/reviews/"))
-        <script defer src="/analytics.js?v=20261211-acquisition"></script>
+        <script defer src="/analytics.js?v=20261212-practice"></script>
+    @endif
+    @if (inspectionPractice)
+        <link rel="stylesheet" href="/report-practice.css?v=20261212">
+        <script defer src="/report-practice.js?v=20261212"></script>
     @endif
     <script defer src="/verdict.js?v=20261012"></script>
     <script defer src="/field-desk.js?v=20261118-reference-review"></script>

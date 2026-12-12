@@ -56,7 +56,9 @@ class ProductLiveTest {
                     .andExpect(content().string(containsString(guide.mailingAddress().get(1))))
                     .andExpect(content().string(containsString(guide.deadline())))
                     .andExpect(content().string(containsString("href=\"" + guide.sourceUrl() + "\"")))
-                    .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#demo\"")))
+                    .andExpect(content().string(containsString(guide.slug().equals("portland")
+                            ? "action=\"" + guide.samplePath() + "\""
+                            : "href=\"https://backflowpath.com/workspace/#demo\"")))
                     .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup\"")));
             mvc.perform(get("/submit-backflow-report"))
                     .andExpect(status().isOk())
@@ -115,6 +117,21 @@ class ProductLiveTest {
         mvc.perform(get("/submit-backflow-report/samples/queen-creek.pdf")
                         .param("check1", "2.5").param("check2", "2.0"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void portlandPracticeProducesASignedTrainingPdf() throws Exception {
+        byte[] pdf = mvc.perform(get(OregonReportGuide.find("portland").samplePath())
+                        .param("check1", "2.1").param("check2", "2.3").param("signed", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var document = Loader.loadPDF(pdf)) {
+            String text = new PDFTextStripper().getText(document);
+            assertTrue(text.contains("TRAINING SAMPLE - DO NOT FILE"));
+            assertTrue(text.contains("/s/ Avery Reed (sample)"));
+        }
     }
 
     @Test

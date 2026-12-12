@@ -1,25 +1,28 @@
 @import owner.backflow.web.PageMeta
+@import owner.backflow.web.OregonReportGuide
 @param PageMeta page
 @param String workspace
+@param OregonReportGuide practiceGuide
 
-@template.layouts.product(page = page, workspace = workspace, content = @`
-    <section class="bp-wrap bp-demo-page">
+@template.layouts.product(page = page, workspace = workspace, inspectionPractice = true, content = @`
+    <section class="bp-wrap bp-page-intro bp-demo-intro">
         <div class="bp-intro">
             <h1>Try a sample backflow inspection</h1>
-            <p>Open Alder Plaza, a sample property with three assemblies. Use the sample data to see how a visit goes from reading to report.</p>
-            <div class="bp-actions">
-                <a class="button button--primary" href="${workspace + "/#demo"}">Preview the sample visit</a>
-                <a class="button button--secondary" href="${workspace + "/#signup"}">Create a free workspace</a>
-            </div>
-            <p class="bp-note">The sample uses fictional records. No account or card required.</p>
-            <ol class="bp-demo-steps">
-                <li>Open <strong>Pump room</strong> to enter readings and sign a test.</li>
-                <li>Choose <strong>Office view</strong> to review a signed report.</li>
-                <li>Preview the supplier PDF and customer documents, then open <strong>Day closeout</strong> to see where submissions and invoices are tracked.</li>
-            </ol>
+            <p>Start with a fictional Portland double check assembly. Enter two readings, use the sample signature, and see the report you’d produce in the field.</p>
         </div>
-        <figure class="bp-demo-visual">
-            <img src="/images/product/sample-inspection.png" width="390" height="844" alt="Field readings screen for the Alder Plaza sample visit">
-        </figure>
+        <div class="bp-demo-promise">
+            <strong>What you’ll get</strong>
+            <p>A completed training PDF using the PNWS-AWWA form. The practice stays on this page and requires no account.</p>
+        </div>
+    </section>
+    <div class="bp-wrap bp-demo-practice">
+        @template.components.report-practice(guide = practiceGuide, workspace = workspace)
+    </div>
+    <section class="bp-wrap bp-last-call bp-demo-full">
+        <div>
+            <h2>Explore a full workday</h2>
+            <p>The sample workspace shows scheduled stops, approved reports, and the customer and supplier queues you’ll use at closeout.</p>
+        </div>
+        <a class="button button--secondary" href="${workspace + "/#demo"}">Open the sample workspace</a>
     </section>
 `)

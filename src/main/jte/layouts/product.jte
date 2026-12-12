@@ -5,6 +5,7 @@
 @param PageMeta page
 @param String workspace
 @param Content content
+@param boolean inspectionPractice = false
 !{var currentPath = URI.create(page.canonicalUrl()).getPath();}
 
 <!doctype html>
@@ -29,7 +30,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap">
     <link rel="stylesheet" href="/app.css?v=20260712">
-    <link rel="stylesheet" href="/product.css?v=20261210-2">
+    <link rel="stylesheet" href="/product.css?v=20261212-practice">
+    <script defer src="/analytics.js?v=20261212-practice"></script>
+    @if(inspectionPractice)
+        <link rel="stylesheet" href="/report-practice.css?v=20261212">
+        <script defer src="/report-practice.js?v=20261212"></script>
+    @endif
     @if(!page.noindex() && SiteRuntimeConfig.googleAnalyticsMeasurementId() != null && !SiteRuntimeConfig.googleAnalyticsMeasurementId().isBlank())
         <script async src="https://www.googletagmanager.com/gtag/js?id=${SiteRuntimeConfig.googleAnalyticsMeasurementId()}"></script>
         <script>
@@ -46,10 +52,10 @@
         <div class="bp-wrap bp-nav">
             <a class="bp-brand" href="/"><img src="/favicon.svg" width="31" height="31" alt="">BackflowPath</a>
             <nav aria-label="Primary" class="bp-nav-links">
-                <a href="/" aria-current="${currentPath.equals("/") ? "page" : null}">Software</a>
-                <a href="/demo" aria-current="${currentPath.equals("/demo") ? "page" : null}">Demo</a>
+                <a href="/#workflow">How it works</a>
+                <a href="/demo" aria-current="${currentPath.equals("/demo") ? "page" : null}">Sample</a>
                 <a href="/pricing" aria-current="${currentPath.equals("/pricing") ? "page" : null}">Pricing</a>
-                <a href="/resources/">Resources</a>
+                <a href="/submit-backflow-report">Filing guides</a>
             </nav>
             <div class="bp-account-links">
                 <a class="bp-signin" href="${workspace + "/#dashboard"}">Sign in</a>
@@ -72,7 +78,7 @@
             </nav>
             <nav aria-label="Backflow resources" class="bp-footer-links">
                 <strong>Resources</strong>
-                <a href="/backflow-library/">Field guides</a>
+                <a href="/resources/">Resource library</a>
                 <a href="/submit-backflow-report">Where to submit a report</a>
                 <a href="/official-backflow-tester-lists">Official tester lists</a>
             </nav>

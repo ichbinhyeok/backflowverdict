@@ -30,7 +30,7 @@
     @if (productActive)
         <aside class="bv-section" aria-label="For backflow testers">
             <div class="bv-shell bv-route__actions">
-                <a href="/demo">For testers: try a sample inspection in BackflowPath</a>
+                <a href="/demo#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">For testers: try a sample inspection in BackflowPath</a>
             </div>
         </aside>
     @endif

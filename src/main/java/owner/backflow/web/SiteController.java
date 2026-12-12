@@ -478,7 +478,8 @@ public class SiteController {
     public ResponseEntity<byte[]> sampleBackflowReport(
             @PathVariable String citySlug,
             @RequestParam String check1,
-            @RequestParam String check2
+            @RequestParam String check2,
+            @RequestParam(defaultValue = "false") boolean signed
     ) {
         if (!product.active()) {
             throw new NotFoundException("Sample report not found.");
@@ -495,7 +496,7 @@ public class SiteController {
                 .headers(headers -> headers.setContentDisposition(ContentDisposition.inline()
                         .filename(guide.slug() + "-backflow-sample.pdf")
                         .build()))
-                .body(ReportSamplePdf.render(guide, check1, check2));
+                .body(ReportSamplePdf.render(guide, check1, check2, signed));
     }
 
     @GetMapping("/cities/oregon/{citySlug:portland|lake-oswego}/submit-backflow-report")
