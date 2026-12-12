@@ -49,5 +49,14 @@ curl --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 2 \
   --cacert "$ca" --resolve "$host:443:127.0.0.1" -H 'CF-Visitor: {"scheme":"https"}' \
   "https://$host/workspace/api/auth/methods" -D "$backup/tls.headers" -o "$backup/methods.json"
 grep -Fi 'X-Desk-Origin-Transport: https' "$backup/tls.headers"
-python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["passwordRegistration"]' "$backup/methods.json"
+python3 - "$backup/methods.json" "${1:-false}" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as response:
+    methods = json.load(response)
+eligible = ("emailCode",) if sys.argv[2] == "true" else ("passwordRegistration", "emailCode", "google")
+if not any(methods.get(method) is True for method in eligible):
+    raise SystemExit("Origin HTTPS did not expose the expected registration method.")
+PY
 trap - ERR

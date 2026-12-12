@@ -80,7 +80,10 @@ rollback() {
   if [[ -f "$backup/field-desk.jar" ]]; then
     cp "$backup/field-desk.jar" "$backup/compose.yml" "$runtime/"
     if [[ -f "$backup/.env" ]]; then cp "$backup/.env" "$runtime/.env"; fi
-    docker compose -p "$project" up -d --force-recreate
+    (
+      unset DESK_RESEND_API_KEY DESK_RESEND_FROM DESK_MAIL_TEAMS
+      docker compose -p "$project" up -d --force-recreate
+    )
   else
     docker compose -p "$project" stop
   fi
@@ -91,7 +94,9 @@ trap rollback ERR
 acquisition_token_hash=$(printf %s "${APP_OPS_VERIFICATION_TOKEN:?}" | sha256sum)
 printf 'DESK_RUN_UID=%s\nDESK_RUN_GID=%s\nDESK_ACQUISITION_TOKEN_SHA256=%s\n' \
   "$(id -u)" "$(id -g)" "${acquisition_token_hash%% *}" > .env
+resend_enabled=false
 if [[ -n "${DESK_RESEND_API_KEY:-}" ]]; then
+  resend_enabled=true
   printf 'DESK_RESEND_API_KEY=%s\nDESK_RESEND_FROM=%s\nDESK_MAIL_TEAMS=%s\n' \
     "$DESK_RESEND_API_KEY" "$DESK_RESEND_FROM" "${DESK_MAIL_TEAMS:-}" >> .env
 fi
@@ -109,7 +114,7 @@ test "$(curl --silent --show-error -H 'X-Forwarded-Proto: https' "$summary" -o /
 curl --fail --silent --show-error -H 'X-Forwarded-Proto: https' \
   -H "Authorization: Bearer $APP_OPS_VERIFICATION_TOKEN" "$summary" -o "$backup/acquisition.json"
 python3 -c 'import json, sys; assert isinstance(json.load(open(sys.argv[1])), list)' "$backup/acquisition.json"
-bash "$release/install-origin-tls.sh"
+bash "$release/install-origin-tls.sh" "$resend_enabled"
 nginx_attempted=true
 sudo -n python3 "$updater" --workspace --backup-dir "$backup/nginx"
 for attempt in {1..6}; do
