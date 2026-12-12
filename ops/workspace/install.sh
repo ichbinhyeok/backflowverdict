@@ -41,6 +41,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 req = Request("https://api.resend.com/emails", method="POST",
     headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json",
+             "User-Agent": "BackflowPath/1.0",
              "Idempotency-Key": "backflowpath-deploy-" + str(uuid4())},
     data=json.dumps({"from": sender, "to": ["delivered@resend.dev"],
         "subject": "BackflowPath deployment verification", "text": "Resend delivery simulator."}).encode())
@@ -48,7 +49,15 @@ try:
     with build_opener(NoRedirect()).open(req, timeout=12) as response:
         UUID(json.load(response)["id"])
 except HTTPError as error:
-    raise SystemExit(f"Resend preflight rejected the sender or key (HTTP {error.code}).") from None
+    reason = ""
+    if error.headers.get_content_type() == "application/json":
+        try:
+            name = json.loads(error.read(2048)).get("name", "")
+            if isinstance(name, str) and 0 < len(name) <= 50 and name.replace("_", "").isascii() and name.replace("_", "").isalpha():
+                reason = f", {name}"
+        except (ValueError, OSError, AttributeError):
+            pass
+    raise SystemExit(f"Resend preflight rejected the request (HTTP {error.code}{reason}).") from None
 except (OSError, ValueError, KeyError):
     raise SystemExit("Resend preflight could not confirm acceptance.") from None
 print("Resend accepted the delivery simulator request.")
