@@ -31,10 +31,13 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap">
     <link rel="stylesheet" href="/app.css?v=20260712">
     <link rel="stylesheet" href="/product.css?v=20261212-practice">
-    <script defer src="/analytics.js?v=20261212-practice"></script>
+    @if (!page.noindex())
+        <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
+    @endif
+    <script defer src="/analytics.js?v=20261212-acquisition"></script>
     @if(inspectionPractice)
         <link rel="stylesheet" href="/report-practice.css?v=20261212">
-        <script defer src="/report-practice.js?v=20261212"></script>
+        <script defer src="/report-practice.js?v=20261212-acquisition"></script>
     @endif
     @if(!page.noindex() && SiteRuntimeConfig.googleAnalyticsMeasurementId() != null && !SiteRuntimeConfig.googleAnalyticsMeasurementId().isBlank())
         <script async src="https://www.googletagmanager.com/gtag/js?id=${SiteRuntimeConfig.googleAnalyticsMeasurementId()}"></script>

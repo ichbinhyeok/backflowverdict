@@ -8,6 +8,7 @@
 @param boolean error = false
 @param String username = "admin"
 @param String csrfToken = ""
+@param String next = ""
 @param java.util.List<LeadInboxItem> inbox = java.util.List.of()
 @param int leadCount = 0
 @param int assignedLeadCount = 0
@@ -28,8 +29,11 @@
         <div class="container">
             <span class="eyebrow">Admin</span>
             <h1>${authenticated ? "Lead control room" : "Admin login"}</h1>
-            <p class="lede">${authenticated ? "Review captured requests, provider coverage gaps, and the live JSON or CSV store from one protected page." : "Use the configured admin credentials to open the private lead queue."}</p>
+            <p class="lede">${authenticated ? "Review captured requests, provider coverage gaps, and the live JSON or CSV store from one protected page." : "Sign in to view the private operations dashboard."}</p>
             @if (authenticated)
+                <div class="hero__actions">
+                    <a class="button button--primary" href="/admin/acquisition">Search acquisition</a>
+                </div>
                 <div class="hero__stats">
                     <span>${leadCount} leads stored</span>
                     <span>${assignedLeadCount} assigned</span>
@@ -63,6 +67,9 @@
                         @endif
                         <form method="post" action="/admin/login" class="stack-form">
                             <input type="hidden" name="_csrf" value="${csrfToken}">
+                            @if (!next.isBlank())
+                                <input type="hidden" name="next" value="${next}">
+                            @endif
                             <label class="field">
                                 <span>Username</span>
                                 <input name="username" type="text" value="${username}" autocomplete="username" required>

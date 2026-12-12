@@ -44,8 +44,7 @@ document.querySelectorAll('[data-inspection-practice]').forEach(function (practi
             result.scrollIntoView({block: 'start'});
 
             const supplier = form.dataset.reportSampleForm;
-            document.cookie = 'bfp_practice=' + encodeURIComponent(supplier) +
-                '; Path=/; Max-Age=2592000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+            document.dispatchEvent(new Event('backflow:practice-complete'));
             if (typeof window.gtag === 'function') {
                 window.gtag('event', 'report_sample_completed', {supplier, page_path: location.pathname});
             }

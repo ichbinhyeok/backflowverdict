@@ -304,3 +304,38 @@ jobs:
 
             trap - ERR
             echo "Release $RELEASE_SHA passed health, route, canonical, robots, sitemap, and winner smoke checks."
+
+      - name: Verify the private acquisition dashboard
+        if: steps.product.outputs.mode == 'live'
+        env:
+          ADMIN_USERNAME: ${{ secrets.APP_ADMIN_USERNAME }}
+          ADMIN_PASSWORD: ${{ secrets.APP_ADMIN_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import http.cookiejar
+          import os
+          import re
+          import urllib.parse
+          import urllib.request
+
+          base = "https://backflowpath.com"
+          opener = urllib.request.build_opener(
+              urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+          )
+          opener.addheaders = [("User-Agent", "BackflowPath release verification")]
+          with opener.open(base + "/admin/acquisition", timeout=15) as login:
+              assert urllib.parse.urlparse(login.geturl()).path == "/admin", "Expected the admin sign-in gate"
+              csrf = re.search(r'name="_csrf" value="([^"]+)"', login.read().decode())
+              assert csrf, "Admin sign-in form is missing its request token"
+          form = urllib.parse.urlencode({
+              "username": os.environ["ADMIN_USERNAME"],
+              "password": os.environ["ADMIN_PASSWORD"],
+              "_csrf": csrf[1],
+              "next": "acquisition",
+          }).encode()
+          with opener.open(base + "/admin/login", data=form, timeout=20) as dashboard:
+              assert urllib.parse.urlparse(dashboard.geturl()).path == "/admin/acquisition", "Expected the dashboard after sign-in"
+              assert "no-store" in dashboard.headers.get("Cache-Control", ""), "Dashboard must bypass caches"
+              assert "data-acquisition-ready" in dashboard.read().decode(), "Dashboard is not displaying live workspace counts"
+          print("Authenticated acquisition dashboard loaded live workspace counts.")
+          PY

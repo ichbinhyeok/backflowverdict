@@ -47,6 +47,7 @@ public class AdminController {
     @GetMapping("/admin")
     public String admin(
             @RequestParam(value = "error", required = false) String error,
+            @RequestParam(defaultValue = "") String next,
             HttpSession session,
             Model model
     ) {
@@ -73,6 +74,7 @@ public class AdminController {
             model.addAttribute("authenticated", false);
             model.addAttribute("adminConfigured", true);
             model.addAttribute("error", error != null);
+            model.addAttribute("next", "acquisition".equals(next) ? "acquisition" : "");
             model.addAttribute("username", adminAuthService.username());
             model.addAttribute("csrfToken", adminCsrfService.ensureToken(session));
             return "pages/admin";
@@ -110,17 +112,19 @@ public class AdminController {
     public String login(
             @RequestParam String username,
             @RequestParam String password,
+            @RequestParam(defaultValue = "") String next,
             @RequestParam(value = "_csrf", required = false) String csrfToken,
             HttpSession session
     ) {
         ensureAdminConfigured();
         adminCsrfService.requireValid(session, csrfToken);
+        boolean opensAcquisition = "acquisition".equals(next);
         if (!adminAuthService.authenticate(username, password)) {
-            return "redirect:/admin?error=1";
+            return opensAcquisition ? "redirect:/admin?next=acquisition&error=1" : "redirect:/admin?error=1";
         }
         session.setAttribute(ADMIN_SESSION_KEY, Boolean.TRUE);
         adminCsrfService.rotate(session);
-        return "redirect:/admin";
+        return opensAcquisition ? "redirect:/admin/acquisition" : "redirect:/admin";
     }
 
     @PostMapping("/admin/logout")

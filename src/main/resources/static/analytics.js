@@ -2,13 +2,34 @@
     'use strict';
     var path = window.location.pathname;
 
+    var acquisitionEndpoint = document.querySelector('meta[name="backflow-acquisition"]');
+    var visitorCookie = 'bfp_visitor';
+    var cookieOptions = '; Path=/; Max-Age=2592000; SameSite=Lax' +
+        (window.location.protocol === 'https:' ? '; Secure' : '');
+
+    function cookie(name) {
+        var prefix = name + '=';
+        var entry = document.cookie.split(';').map(function (part) { return part.trim(); })
+            .find(function (part) { return part.indexOf(prefix) === 0; });
+        return entry ? entry.substring(prefix.length) : '';
+    }
+
+    function recordVisit() {
+        return fetch(acquisitionEndpoint.content, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {'X-Desk-Request': 'field-desk'},
+            keepalive: true
+        }).catch(function () { /* Tracking must never interrupt the visitor. */ });
+    }
+
     function rememberAcquisitionLanding() {
         var cookieName = 'bfp_acquisition';
         var robots = document.querySelector('meta[name="robots"]');
         if (!robots || robots.content.indexOf('noindex') !== -1 ||
             path.length > 220 || (path !== '/' && !/^\/(?:[a-z0-9][a-z0-9-]*\/)*[a-z0-9][a-z0-9-]*\/?$/.test(path)) ||
             /^\/(?:admin|ops|workspace|contact|privacy|about|claim-listing|get-help|leads|partners)(?:\/|$)/.test(path) ||
-            document.cookie.split(';').some(function (entry) { return entry.trim().indexOf(cookieName + '=') === 0; })) return;
+            cookie(cookieName)) return;
 
         var params = new URL(window.location.href).searchParams;
         if (['gclid', 'dclid', 'gbraid', 'wbraid', 'msclkid'].some(function (key) { return params.has(key); }) ||
@@ -23,11 +44,19 @@
         var productPage = path === '/' || /^\/(?:demo|pricing|resources)\/?$/.test(path);
         if (source === 'resource' && productPage) return;
 
-        document.cookie = cookieName + '=' + encodeURIComponent(source + '|' + path) +
-            '; Path=/; Max-Age=2592000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '');
+        document.cookie = cookieName + '=' + encodeURIComponent(source + '|' + path) + cookieOptions;
+        if (source !== 'resource' && acquisitionEndpoint && window.crypto && typeof window.crypto.randomUUID === 'function') {
+            document.cookie = visitorCookie + '=' + window.crypto.randomUUID() + cookieOptions;
+            if (cookie(cookieName) && cookie(visitorCookie)) recordVisit();
+        }
     }
 
     rememberAcquisitionLanding();
+    document.addEventListener('backflow:practice-complete', function () {
+        var browserId = acquisitionEndpoint ? cookie(visitorCookie) : '';
+        document.cookie = 'bfp_practice=portland' + (browserId ? '.' + browserId : '') + cookieOptions;
+        if (browserId) recordVisit();
+    });
     var guide = document.querySelector('[data-guide-slug]');
     var model = document.querySelector('[data-model-guide]');
     var referral = new URL(window.location.href).searchParams.get('ref');

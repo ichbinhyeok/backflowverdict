@@ -3,6 +3,7 @@
 @import gg.jte.Content
 @param PageMeta page
 @param Content content
+@param String extraStylesheet = ""
 
 <!DOCTYPE html>
 <html lang="en">
@@ -43,8 +44,16 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/app.css?v=20260712">
-    <script defer src="/analytics.js?v=20261212-practice"></script>
-    @if (SiteRuntimeConfig.googleAnalyticsMeasurementId() != null && !SiteRuntimeConfig.googleAnalyticsMeasurementId().isBlank())
+    @if (!extraStylesheet.isBlank())
+        <link rel="stylesheet" href="${extraStylesheet}">
+    @endif
+    @if (page.productAvailable() && !page.noindex())
+        <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
+    @endif
+    @if (!page.canonicalUrl().contains("/admin"))
+        <script defer src="/analytics.js?v=20261212-acquisition"></script>
+    @endif
+    @if (!page.canonicalUrl().contains("/admin") && SiteRuntimeConfig.googleAnalyticsMeasurementId() != null && !SiteRuntimeConfig.googleAnalyticsMeasurementId().isBlank())
         <script async src="https://www.googletagmanager.com/gtag/js?id=${SiteRuntimeConfig.googleAnalyticsMeasurementId()}"></script>
         <script>
             window.dataLayer = window.dataLayer || [];

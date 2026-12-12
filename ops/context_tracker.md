@@ -1,5 +1,11 @@
 # Context Tracker
 
+## 2026-12-12 — private search acquisition dashboard
+
+- Current status. Admin operations now links to an acquisition view with period, search engine, and landing path filters. It displays tracked search browsers, sample completions, free signups, first reports, and distinct later inspections using the workspace's protected aggregate.
+- Latest decision. Count browser landings from when tracking becomes available. Connect a signup in the same browser, and preserve earlier known search signups in a separate table without a visit denominator. Use Portland calendar days for later-day returns.
+- Follow-up. Review observed conversion by landing page and the volume of cases with a known search source. That does not establish business demand or revenue on its own.
+
 ## 2026-12-12 — Portland practice and search activation
 
 - Current status. Portland's existing submission guide places the official route first. Its interactive practice produces a signed and watermarked PNWS-AWWA training PDF and links to free signup. The public home, sample and pricing pages explain the day schedule, test, supplier report and customer invoice using screenshots from the sample workspace.

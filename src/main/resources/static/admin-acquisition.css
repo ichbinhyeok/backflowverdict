@@ -1,0 +1,86 @@
+.acq-dashboard {
+    --acq-ink: #132f39;
+    --acq-muted: #45606a;
+    --acq-line: #d2e1dd;
+    --acq-wash: #eff6f3;
+    --acq-action: #16616a;
+    padding-block: 2rem 4.5rem;
+    color: var(--acq-ink);
+}
+.acq-dashboard :focus-visible { outline: 3px solid var(--acq-action); outline-offset: 3px; }
+.acq-back { font-size: .92rem; font-weight: 650; text-underline-offset: .2em; }
+.acq-heading { margin-block: 1.5rem 1.8rem; }
+.acq-heading h1 { font-size: clamp(2.15rem, 4.5vw, 3.7rem); line-height: 1.05; margin: 0; letter-spacing: -.04em; }
+.acq-heading p { margin: .8rem 0 0; max-width: 65ch; font-size: 1.04rem; color: var(--acq-muted); }
+.acq-filters {
+    display: grid;
+    grid-template-columns: minmax(8.5rem, .65fr) minmax(9.5rem, .8fr) minmax(12rem, 1.5fr) auto;
+    align-items: end;
+    gap: .9rem;
+    margin-bottom: 1.6rem;
+}
+.acq-filters label { display: grid; gap: .35rem; min-width: 0; font-size: .88rem; font-weight: 650; }
+.acq-filters input, .acq-filters select {
+    width: 100%;
+    min-height: 44px;
+    min-width: 0;
+    padding: .53rem .7rem;
+    border: 1px solid #a9bfba;
+    border-radius: .48rem;
+    color: var(--acq-ink);
+    background: #fff;
+    font: inherit;
+}
+.acq-dashboard .acq-filters .button {
+    min-height: 44px;
+    white-space: nowrap;
+    border-radius: .48rem;
+    padding: .6rem .95rem;
+    background: var(--acq-action);
+    box-shadow: none;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.acq-dashboard .acq-filters .button:hover { background: #114750; }
+.acq-milestones {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 0;
+    margin: 0 0 2rem;
+    list-style: none;
+    border: 1px solid var(--acq-line);
+    border-radius: .7rem;
+    background: var(--acq-wash);
+}
+.acq-milestones li { display: grid; gap: .3rem; padding: .85rem 1rem; min-width: 0; }
+.acq-milestones li + li { border-left: 1px solid var(--acq-line); }
+.acq-milestones span { font-size: .92rem; font-weight: 700; }
+.acq-milestones strong { font-family: Manrope, "Segoe UI", sans-serif; font-size: 2.15rem; line-height: 1.06; font-variant-numeric: tabular-nums; }
+.acq-milestones small { color: var(--acq-muted); line-height: 1.35; }
+.acq-results { margin-top: 2rem; }
+.acq-results h2, .acq-message h2 { margin: 0 0 .7rem; font-size: clamp(1.35rem, 3vw, 1.85rem); line-height: 1.2; letter-spacing: -.025em; }
+.acq-table-wrap { margin-block: .85rem; overflow-x: auto; border: 1px solid var(--acq-line); border-radius: .65rem; background: #fff; }
+.acq-table { width: 100%; min-width: 870px; border-collapse: collapse; font-size: .9rem; }
+.acq-table th, .acq-table td { padding: .75rem .65rem; border-bottom: 1px solid var(--acq-line); vertical-align: top; }
+.acq-table tr:last-child > * { border-bottom: 0; }
+.acq-table thead th { border-bottom: 1px solid var(--acq-line) !important; background: var(--acq-wash); font-weight: 650; line-height: 1.27; }
+.acq-table th:first-child { min-width: 175px; max-width: 285px; text-align: left; padding-left: .85rem; overflow-wrap: anywhere; }
+.acq-table td:nth-child(2), .acq-table th:nth-child(2) { text-align: left; }
+.acq-table td:nth-child(n+3), .acq-table th:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+.acq-table th:last-child, .acq-table td:last-child { padding-right: .85rem; }
+.acq-table th a { display: inline-block; color: var(--acq-action); text-decoration: underline; text-underline-offset: .18em; }
+.acq-message { border: 1px solid var(--acq-line); border-radius: .65rem; background: #fff; padding: 1.2rem; }
+.acq-message p, .acq-definition { margin: 0; max-width: 78ch; color: var(--acq-muted); line-height: 1.6; }
+.acq-definition { margin-block: .65rem; font-size: .9rem; }
+
+@media (max-width: 740px) {
+    .acq-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .acq-filters label:nth-child(3), .acq-filters .button { grid-column: 1 / -1; }
+    .acq-filters .button { justify-self: start; }
+    .acq-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .acq-milestones li:nth-child(odd) { border-left: 0; }
+    .acq-milestones li:nth-child(n+3) { border-top: 1px solid var(--acq-line); }
+    .acq-milestones li:last-child { grid-column: 1 / -1; }
+    .acq-table th:first-child { position: sticky; inset-inline-start: 0; width: 164px; min-width: 164px; max-width: 164px; border-right: 1px solid var(--acq-line); }
+    .acq-table tbody th:first-child { background: #fff; }
+}
