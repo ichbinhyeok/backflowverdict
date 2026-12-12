@@ -11,6 +11,9 @@ project=backflowpath-workspace
 nginx_attempted=false
 self_service_closeout=${DESK_MAIL_SELF_SERVICE_CLOSEOUT:-false}
 [[ "$self_service_closeout" == true || "$self_service_closeout" == false ]]
+if [[ -n "${DESK_RESEND_WEBHOOK_SECRET:-}" ]]; then
+  [[ "$DESK_RESEND_WEBHOOK_SECRET" =~ ^whsec_[A-Za-z0-9+/]+={0,2}$ && -n "${DESK_RESEND_API_KEY:-}" ]]
+fi
 
 mkdir -p "$runtime/store" "$backup"
 cd "$release"
@@ -83,7 +86,7 @@ rollback() {
     cp "$backup/field-desk.jar" "$backup/compose.yml" "$runtime/"
     if [[ -f "$backup/.env" ]]; then cp "$backup/.env" "$runtime/.env"; fi
     (
-      unset DESK_RESEND_API_KEY DESK_RESEND_FROM DESK_MAIL_TEAMS DESK_MAIL_SELF_SERVICE_CLOSEOUT
+      unset DESK_RESEND_API_KEY DESK_RESEND_WEBHOOK_SECRET DESK_RESEND_FROM DESK_MAIL_TEAMS DESK_MAIL_SELF_SERVICE_CLOSEOUT
       docker compose -p "$project" up -d --force-recreate
     )
   else
@@ -102,6 +105,9 @@ if [[ -n "${DESK_RESEND_API_KEY:-}" ]]; then
   printf 'DESK_RESEND_API_KEY=%s\nDESK_RESEND_FROM=%s\nDESK_MAIL_TEAMS=%s\n' \
     "$DESK_RESEND_API_KEY" "$DESK_RESEND_FROM" "${DESK_MAIL_TEAMS:-}" >> .env
 fi
+if [[ -n "${DESK_RESEND_WEBHOOK_SECRET:-}" ]]; then
+  printf 'DESK_RESEND_WEBHOOK_SECRET=%s\n' "$DESK_RESEND_WEBHOOK_SECRET" >> .env
+fi
 install -m 600 "$release/field-desk.jar" field-desk.jar.new
 mv -f field-desk.jar.new field-desk.jar
 install -m 600 "$release/compose.yml" compose.yml
@@ -115,6 +121,11 @@ methods=/workspace/api/auth/methods
 curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 3 \
   -H 'X-Forwarded-Proto: https' "http://127.0.0.1:18394$methods" -o "$backup/methods.json"
 python3 -c 'import json, sys; methods=json.load(open(sys.argv[1])); assert any(methods.get(k) is True for k in ("passwordRegistration","emailCode","google"))' "$backup/methods.json"
+if [[ -n "${DESK_RESEND_WEBHOOK_SECRET:-}" ]]; then
+  webhook=http://127.0.0.1:18394/workspace/api/resend/webhook
+  test "$(curl --silent --show-error -H 'X-Forwarded-Proto: https' -H 'Content-Type: application/json' \
+    -d '{}' "$webhook" -o /dev/null -w '%{http_code}')" = 401
+fi
 summary=http://127.0.0.1:18394/workspace/api/ops/acquisition
 test "$(curl --silent --show-error -H 'X-Forwarded-Proto: https' "$summary" -o /dev/null -w '%{http_code}')" = 401
 curl --fail --silent --show-error -H 'X-Forwarded-Proto: https' \

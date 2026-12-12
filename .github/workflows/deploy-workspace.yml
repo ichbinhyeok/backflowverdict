@@ -39,7 +39,7 @@ jobs:
           find_asset() {
             jq -esr --arg tag "$tag" --arg name "$1" 'flatten | map(select(.tag_name == $tag and .draft == true)) | .[0].assets[] | select(.name == $name and .state == "uploaded") | .id' <<< "$releases"
           }
-          asset=$(find_asset backflow-field-desk-closeout-20261212.jar)
+          asset=$(find_asset backflow-field-desk-resend-status-20261212.jar)
           gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > ops/workspace/field-desk.jar
           (cd ops/workspace && sha256sum --check field-desk.sha256)
           python3 ops/workspace/activation/build.py ops/workspace/field-desk.jar ops/workspace/tracked-field-desk.jar
@@ -64,6 +64,7 @@ jobs:
         env:
           APP_OPS_VERIFICATION_TOKEN: ${{ secrets.APP_OPS_VERIFICATION_TOKEN }}
           DESK_RESEND_API_KEY: ${{ secrets.DESK_RESEND_API_KEY }}
+          DESK_RESEND_WEBHOOK_SECRET: ${{ secrets.DESK_RESEND_WEBHOOK_SECRET }}
           DESK_RESEND_FROM: ${{ vars.DESK_RESEND_FROM }}
           DESK_MAIL_TEAMS: ${{ vars.DESK_MAIL_TEAMS }}
           DESK_MAIL_SELF_SERVICE_CLOSEOUT: ${{ vars.DESK_MAIL_SELF_SERVICE_CLOSEOUT }}
@@ -71,12 +72,13 @@ jobs:
           host: ${{ secrets.OCI_HOST }}
           username: ${{ secrets.OCI_USERNAME }}
           key: ${{ secrets.OCI_KEY }}
-          envs: APP_OPS_VERIFICATION_TOKEN,DESK_RESEND_API_KEY,DESK_RESEND_FROM,DESK_MAIL_TEAMS,DESK_MAIL_SELF_SERVICE_CLOSEOUT
+          envs: APP_OPS_VERIFICATION_TOKEN,DESK_RESEND_API_KEY,DESK_RESEND_WEBHOOK_SECRET,DESK_RESEND_FROM,DESK_MAIL_TEAMS,DESK_MAIL_SELF_SERVICE_CLOSEOUT
           script: bash "$HOME/deploy/backflowpath-workspace/release/ops/workspace/install.sh"
 
       - name: Verify public entrypoints over HTTPS
         env:
           APP_OPS_VERIFICATION_TOKEN: ${{ secrets.APP_OPS_VERIFICATION_TOKEN }}
+          RESEND_WEBHOOK_CONFIGURED: ${{ secrets.DESK_RESEND_WEBHOOK_SECRET != '' }}
         run: |
           set -euo pipefail
           base=https://backflowpath.com
@@ -85,6 +87,10 @@ jobs:
           grep -Fi 'x-robots-tag: noindex' /tmp/desk.headers
           grep -Fi 'x-desk-origin-transport: https' /tmp/desk.headers
           curl --fail --silent --show-error "$base/workspace/api/auth/methods" | jq -e '.passwordRegistration or .emailCode or .google'
+          if [[ "$RESEND_WEBHOOK_CONFIGURED" == true ]]; then
+            test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' \
+              -H 'Content-Type: application/json' -d '{}' "$base/workspace/api/resend/webhook")" = 401
+          fi
           summary="$base/workspace/api/ops/acquisition"
           test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$summary")" = 401
           curl --fail --silent --show-error -H "Authorization: Bearer $APP_OPS_VERIFICATION_TOKEN" "$summary" |
