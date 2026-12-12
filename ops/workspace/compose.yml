@@ -21,6 +21,7 @@ services:
       DESK_AUTH_EMAIL_FROM: "${DESK_RESEND_FROM:-}"
       DESK_MAIL_FROM: "${DESK_RESEND_FROM:-}"
       DESK_MAIL_TEAMS: "${DESK_MAIL_TEAMS:-}"
+      DESK_MAIL_SELF_SERVICE_CLOSEOUT: "${DESK_MAIL_SELF_SERVICE_CLOSEOUT:-false}"
     mem_limit: 700m
     volumes:
       - ./field-desk.jar:/app/field-desk.jar:ro

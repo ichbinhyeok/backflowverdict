@@ -9,6 +9,8 @@ backup="$app/backups/$(date -u +%Y%m%dT%H%M%S)-$$"
 updater="$app/release/ops/nginx/apply-upload-limit.py"
 project=backflowpath-workspace
 nginx_attempted=false
+self_service_closeout=${DESK_MAIL_SELF_SERVICE_CLOSEOUT:-false}
+[[ "$self_service_closeout" == true || "$self_service_closeout" == false ]]
 
 mkdir -p "$runtime/store" "$backup"
 cd "$release"
@@ -81,7 +83,7 @@ rollback() {
     cp "$backup/field-desk.jar" "$backup/compose.yml" "$runtime/"
     if [[ -f "$backup/.env" ]]; then cp "$backup/.env" "$runtime/.env"; fi
     (
-      unset DESK_RESEND_API_KEY DESK_RESEND_FROM DESK_MAIL_TEAMS
+      unset DESK_RESEND_API_KEY DESK_RESEND_FROM DESK_MAIL_TEAMS DESK_MAIL_SELF_SERVICE_CLOSEOUT
       docker compose -p "$project" up -d --force-recreate
     )
   else
@@ -92,8 +94,8 @@ rollback() {
 trap rollback ERR
 
 acquisition_token_hash=$(printf %s "${APP_OPS_VERIFICATION_TOKEN:?}" | sha256sum)
-printf 'DESK_RUN_UID=%s\nDESK_RUN_GID=%s\nDESK_ACQUISITION_TOKEN_SHA256=%s\n' \
-  "$(id -u)" "$(id -g)" "${acquisition_token_hash%% *}" > .env
+printf 'DESK_RUN_UID=%s\nDESK_RUN_GID=%s\nDESK_ACQUISITION_TOKEN_SHA256=%s\nDESK_MAIL_SELF_SERVICE_CLOSEOUT=%s\n' \
+  "$(id -u)" "$(id -g)" "${acquisition_token_hash%% *}" "$self_service_closeout" > .env
 resend_enabled=false
 if [[ -n "${DESK_RESEND_API_KEY:-}" ]]; then
   resend_enabled=true
@@ -104,6 +106,10 @@ install -m 600 "$release/field-desk.jar" field-desk.jar.new
 mv -f field-desk.jar.new field-desk.jar
 install -m 600 "$release/compose.yml" compose.yml
 docker compose -p "$project" up -d --force-recreate
+if [[ "$self_service_closeout" == true ]]; then
+  [[ "$resend_enabled" == true ]]
+  test "$(docker compose -p "$project" exec -T desk printenv DESK_MAIL_SELF_SERVICE_CLOSEOUT)" = true
+fi
 
 methods=/workspace/api/auth/methods
 curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 3 \
