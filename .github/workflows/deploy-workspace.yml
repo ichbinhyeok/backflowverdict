@@ -94,6 +94,6 @@ jobs:
           summary="$base/workspace/api/ops/acquisition"
           test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$summary")" = 401
           curl --fail --silent --show-error -H "Authorization: Bearer $APP_OPS_VERIFICATION_TOKEN" "$summary" |
-            jq -e 'type == "array"'
+            jq -e 'type == "array" and all(.[]; has("sampleSignups") and has("firstReports") and has("secondInspections") and has("returnedOnLaterDay"))'
           curl --fail --silent --show-error "$base/backflow-preventer-installation/" -o /tmp/guide.html
           grep -Fqi 'Build my installer brief' /tmp/guide.html

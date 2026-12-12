@@ -8,6 +8,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
@@ -33,14 +41,35 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @DependsOnDatabaseInitialization
 final class AcquisitionTracking implements WebMvcConfigurer {
   private static final String COOKIE = "bfp_acquisition";
+  private static final String PRACTICE_COOKIE = "bfp_practice";
+  private static final ZoneId REPORT_DAY_ZONE = ZoneId.of("America/Los_Angeles");
   private static final Logger LOG = LoggerFactory.getLogger(AcquisitionTracking.class);
   private static final Set<String> SOURCES = Set.of("google_search", "bing_search", "resource");
   private static final Pattern PATH =
-      Pattern.compile("/(?:[a-z0-9][a-z0-9-]*/)*[a-z0-9][a-z0-9-]*/?");
+      Pattern.compile("/(?:(?:[a-z0-9][a-z0-9-]*/)*[a-z0-9][a-z0-9-]*/?)?");
   private final JdbcTemplate db;
   private final byte[] tokenHash;
 
-  record Row(String landingPath, String source, long signups, long firstReports) {}
+  record Row(String landingPath, String source, long signups, long sampleSignups, long firstReports,
+             long secondInspections, long returnedOnLaterDay) {}
+
+  private record Landing(String path, String source) {}
+
+  private static final class WorkspaceActivity {
+    final Landing landing;
+    final boolean practiceCompleted;
+    final Set<LocalDate> reportDays = new HashSet<>();
+    int inspections;
+
+    WorkspaceActivity(Landing landing, boolean practiceCompleted) {
+      this.landing = landing;
+      this.practiceCompleted = practiceCompleted;
+    }
+  }
+
+  private static final class Counts {
+    long signups, sampleSignups, firstReports, secondInspections, returnedOnLaterDay;
+  }
 
   AcquisitionTracking(JdbcTemplate db, @Value("${desk.acquisition.token-sha256:}") String tokenHash) {
     this.db = db;
@@ -52,6 +81,10 @@ final class AcquisitionTracking implements WebMvcConfigurer {
           source varchar(20) not null,
           signup_at bigint not null
         )
+        """);
+    db.execute("""
+        alter table desk_acquisition_signup
+        add column if not exists practice_completed boolean not null default false
         """);
   }
 
@@ -73,9 +106,18 @@ final class AcquisitionTracking implements WebMvcConfigurer {
     var session = request.getSession(false);
     if (session == null || !(session.getAttribute("user") instanceof Records.User user)
         || user.demo() || !user.owner()) return;
+    String email = user.email().toLowerCase(java.util.Locale.ROOT);
+    if (email.endsWith(".invalid") || email.endsWith("@resend.dev")) return;
 
     var cookies = request.getCookies();
     if (cookies == null) return;
+    boolean practiceCompleted = false;
+    for (Cookie cookie : cookies) {
+      if (PRACTICE_COOKIE.equals(cookie.getName()) && "portland".equals(cookie.getValue())) {
+        practiceCompleted = true;
+        break;
+      }
+    }
     for (Cookie cookie : cookies) {
       if (!COOKIE.equals(cookie.getName()) || cookie.getValue().length() > 800) continue;
       String[] landing;
@@ -88,9 +130,9 @@ final class AcquisitionTracking implements WebMvcConfigurer {
           || !PATH.matcher(landing[1]).matches()) return;
       try {
         db.update("""
-            insert into desk_acquisition_signup(team_id, landing_path, source, signup_at)
-            values (?, ?, ?, ?)
-            """, user.team(), landing[1], landing[0], System.currentTimeMillis());
+            insert into desk_acquisition_signup(team_id, landing_path, source, signup_at, practice_completed)
+            values (?, ?, ?, ?, ?)
+            """, user.team(), landing[1], landing[0], System.currentTimeMillis(), practiceCompleted);
       } catch (DuplicateKeyException alreadyRecorded) {
         return;
       } catch (DataAccessException failure) {
@@ -114,18 +156,55 @@ final class AcquisitionTracking implements WebMvcConfigurer {
       return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).build();
     }
     long since = System.currentTimeMillis() - Duration.ofDays(days).toMillis();
-    List<Row> rows = db.query("""
-        select s.landing_path, s.source, count(*) as signups,
-            sum(case when exists
-                (select 1 from desk_report r where r.team_id = s.team_id)
-                then 1 else 0 end) as first_reports
+    var activity = new HashMap<String, WorkspaceActivity>();
+    db.query("""
+        select s.team_id, s.landing_path, s.source, s.practice_completed, v.details
         from desk_acquisition_signup s
+        left join desk_visit v on v.team_id = s.team_id
+          and exists (select 1 from desk_report r where r.team_id = v.team_id and r.visit_id = v.id)
         where s.signup_at >= ?
-        group by s.landing_path, s.source
-        order by signups desc, s.landing_path, s.source
-        """, (row, index) -> new Row(row.getString("landing_path"), row.getString("source"),
-            row.getLong("signups"), row.getLong("first_reports")), since);
+        """, result -> {
+          String team = result.getString("team_id");
+          var landing = new Landing(result.getString("landing_path"), result.getString("source"));
+          boolean practiced = result.getBoolean("practice_completed");
+          var workspace = activity.computeIfAbsent(team, key -> new WorkspaceActivity(landing, practiced));
+          String details = result.getString("details");
+          if (details == null) return;
+          workspace.inspections++;
+          LocalDate firstIssueDay = firstIssueDay(Records.read(details, Records.Visit.class));
+          if (firstIssueDay != null) workspace.reportDays.add(firstIssueDay);
+        }, since);
+
+    var groups = new HashMap<Landing, Counts>();
+    for (WorkspaceActivity workspace : activity.values()) {
+      Counts counts = groups.computeIfAbsent(workspace.landing, key -> new Counts());
+      counts.signups++;
+      if (workspace.practiceCompleted) counts.sampleSignups++;
+      if (workspace.inspections > 0) counts.firstReports++;
+      if (workspace.inspections > 1) counts.secondInspections++;
+      if (workspace.reportDays.size() > 1) counts.returnedOnLaterDay++;
+    }
+    var rows = new ArrayList<Row>();
+    groups.forEach((landing, counts) -> rows.add(new Row(landing.path(), landing.source(), counts.signups,
+        counts.sampleSignups, counts.firstReports, counts.secondInspections, counts.returnedOnLaterDay)));
+    rows.sort(Comparator.comparingLong(Row::signups).reversed()
+        .thenComparing(Row::landingPath).thenComparing(Row::source));
     return ResponseEntity.ok().cacheControl(CacheControl.noStore())
         .header("X-Robots-Tag", "noindex").body(rows);
+  }
+
+  private static LocalDate firstIssueDay(Records.Visit visit) {
+    Instant earliest = null;
+    for (Records.Item item : visit.items) {
+      for (Records.Document document : item.documents) {
+        try {
+          Instant issued = Instant.parse(document.created);
+          if (earliest == null || issued.isBefore(earliest)) earliest = issued;
+        } catch (DateTimeParseException legacyRecord) {
+          // The issued PDF still counts toward inspections if its date is unavailable.
+        }
+      }
+    }
+    return earliest == null ? null : earliest.atZone(REPORT_DAY_ZONE).toLocalDate();
   }
 }
