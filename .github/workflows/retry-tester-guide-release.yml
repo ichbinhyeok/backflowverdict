@@ -1,0 +1,340 @@
+name: Retry the verified BackflowPath tester guide release
+on:
+  push:
+    branches: ["codex/retry-tester-guides-20261218"]
+    paths: [".github/workflows/retry-tester-guide-release.yml"]
+permissions:
+  contents: read
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+concurrency:
+  group: backflowpath-production
+  cancel-in-progress: false
+jobs:
+  retry-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the tested release tree
+        uses: actions/checkout@v4
+        with:
+          ref: 7fcef65499c67fd9d893ee53c9301f077d4ae8b0
+
+
+      - name: Verify product cutover settings
+        id: product
+        env:
+          REQUESTED_MODE: ${{ vars.APP_PRODUCT_MODE || 'reference' }}
+          REQUESTED_WORKSPACE: ${{ vars.APP_PRODUCT_WORKSPACE_URL }}
+        run: |
+          set -euo pipefail
+          workspace=""
+          case "$REQUESTED_MODE" in
+            reference) ;;
+            live)
+              workspace="$(python3 - <<'PY'
+          import ipaddress
+          import os
+          import re
+          from urllib.parse import urlsplit
+
+          value = os.environ['REQUESTED_WORKSPACE'].removesuffix('/')
+          if not re.fullmatch(r'https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:/workspace)?', value):
+              raise SystemExit('Set APP_PRODUCT_WORKSPACE_URL to a public HTTPS workspace URL.')
+          url = urlsplit(value)
+          host = url.hostname
+          if '.' not in host or host.endswith(('.localhost', '.lhr.life')):
+              raise SystemExit('Use a public workspace host with a stable address.')
+          try:
+              address = ipaddress.ip_address(host)
+          except ValueError:
+              address = None
+          if address and not address.is_global:
+              raise SystemExit('Use an internet-reachable workspace origin.')
+          print(value)
+          PY
+              )"
+              methods=$(mktemp)
+              headers=$(mktemp)
+              curl --fail --silent --show-error --proto '=https' --max-time 20 -D "$headers" -o "$methods" "$workspace/api/auth/methods"
+              if [ "$workspace" = 'https://backflowpath.com/workspace' ]; then
+                grep -Fi 'x-desk-origin-transport: https' "$headers"
+              fi
+              python3 -c '
+          import json, sys
+          methods = json.load(sys.stdin)
+          if not any(methods.get(key) is True for key in ("passwordRegistration", "emailCode", "google")):
+              raise SystemExit("Public workspace has no enabled sign-up method.")
+          ' < "$methods"
+              rm -f "$headers" "$methods"
+              ;;
+            *) echo "Use reference or live for the production product mode." >&2; exit 1 ;;
+          esac
+          printf 'mode=%s\nworkspace=%s\n' "$REQUESTED_MODE" "$workspace" >> "$GITHUB_OUTPUT"
+
+      - name: Reclaim downloadable BackflowPath cache and stage the verified image
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USERNAME }}
+          key: ${{ secrets.OCI_KEY }}
+          command_timeout: 5m
+          script: |
+            set -euo pipefail
+            repo=shinhyeok22/backflow
+            release_tag="$repo:7fcef65499c67fd9d893ee53c9301f077d4ae8b0"
+            release_image="$release_tag@sha256:c1b1233920b7eedba580b7b1874680a6c75fe7e662d6201189f1481a0903a975"
+            cd "$HOME/deploy/backflowpath"
+            current="$(sed -n 's/^IMAGE_NAME=//p' .env)"
+            active="$(docker compose ps -q app)"
+            test -n "$active"
+            test "$(docker inspect -f '{{.Config.Image}}' "$active")" = "$current"
+            curl -fsS 'http://127.0.0.1:8093/readyz' >/dev/null
+
+            free() { df -Pk /var/lib/containerd | awk 'END {print $4}'; }
+            backup_kib="$(du -sk data storage/snapshots | awk '{size+=$1} END {print size}')"
+            target=$((backup_kib + 196608))
+            echo "Container image storage has $(free) KiB available."
+            referenced="$(docker ps -aq | xargs -r docker inspect -f '{{.Image}}')"
+            mapfile -t cached < <(docker image ls --format '{{.Repository}}:{{.Tag}}' "$repo" |
+              awk -F: 'length($NF)==40 && $NF !~ /[^0-9a-f]/')
+            for image in "${cached[@]}"; do
+              if [ "$(free)" -ge "$target" ]; then break; fi
+              case "$image" in "$current"|"$release_tag") continue ;; esac
+              image_id="$(docker image inspect -f '{{.Id}}' "$image")"
+              if grep -Fxq "$image_id" <<< "$referenced"; then continue; fi
+              digest="$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$image" |
+                awk -v prefix="$repo@sha256:" 'index($0,prefix)==1 {print; exit}')"
+              if [ -z "$digest" ] || ! timeout 15 docker manifest inspect "$image" >/dev/null 2>&1 ||
+                ! timeout 15 docker manifest inspect "$digest" >/dev/null 2>&1; then continue; fi
+              docker image rm --no-prune "$image"
+            done
+            echo "Container image storage has $(free) KiB available after cache recovery."
+            docker pull "$release_image"
+            docker image inspect "$release_image" >/dev/null
+            available="$(df -Pk . | awk 'END {print $4}')"
+            echo "Release storage has $available KiB available after the verified image is unpacked."
+            test "$available" -ge "$((backup_kib + 16384))"
+            test "$(docker inspect -f '{{.State.Running}}' "$active")" = true
+
+
+      - name: Upload deploy assets to OCI
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USERNAME }}
+          key: ${{ secrets.OCI_KEY }}
+          source: "docker-compose.yml,data,storage/snapshots,ops/nginx/apply-upload-limit.py"
+          target: "~/deploy/backflowpath/release"
+          overwrite: true
+
+      - name: Deploy on OCI host
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          APP_PRODUCT_MODE: ${{ steps.product.outputs.mode }}
+          APP_PRODUCT_WORKSPACE_URL: ${{ steps.product.outputs.workspace }}
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USERNAME }}
+          key: ${{ secrets.OCI_KEY }}
+          envs: APP_PRODUCT_MODE,APP_PRODUCT_WORKSPACE_URL
+          script: |
+            set -euo pipefail
+
+            APP_DIR="$HOME/deploy/backflowpath"
+            RELEASE_DIR="$APP_DIR/release"
+            RELEASE_SHA="7fcef65499c67fd9d893ee53c9301f077d4ae8b0"
+            BACKUP_DIR="$APP_DIR/backups/$RELEASE_SHA-$(date -u +%Y%m%dT%H%M%SZ)"
+
+            rollback() {
+              echo "Deployment failed; restoring the previous image and data snapshot."
+              set +e
+              cd "$APP_DIR"
+              if [ -f "$BACKUP_DIR/nginx/manifest.json" ]; then
+                sudo -n python3 "$RELEASE_DIR/ops/nginx/apply-upload-limit.py" --restore --backup-dir "$BACKUP_DIR/nginx"
+              fi
+              docker compose down
+              if [ -d "$BACKUP_DIR/data" ]; then
+                mv "$APP_DIR/data" "$BACKUP_DIR/failed-data"
+                mv "$BACKUP_DIR/data" "$APP_DIR/data"
+              fi
+              if [ -d "$BACKUP_DIR/snapshots" ]; then
+                mv "$APP_DIR/storage/snapshots" "$BACKUP_DIR/failed-snapshots"
+                mv "$BACKUP_DIR/snapshots" "$APP_DIR/storage/snapshots"
+              fi
+              if [ -f "$BACKUP_DIR/.env" ]; then
+                cp "$BACKUP_DIR/.env" "$APP_DIR/.env"
+                if [ -f "$BACKUP_DIR/docker-compose.yml" ]; then cp "$BACKUP_DIR/docker-compose.yml" "$APP_DIR/docker-compose.yml"; fi
+                docker compose pull
+                docker compose up -d --remove-orphans
+              fi
+              exit 1
+            }
+            trap rollback ERR
+
+            mkdir -p "$APP_DIR/data" "$APP_DIR/storage/snapshots" "$APP_DIR/leads" "$APP_DIR/ops" "$APP_DIR/logs"
+            mkdir -p "$BACKUP_DIR"
+            cp -a "$APP_DIR/data" "$BACKUP_DIR/data"
+            cp -a "$APP_DIR/storage/snapshots" "$BACKUP_DIR/snapshots"
+            if [ -f "$APP_DIR/.env" ]; then cp "$APP_DIR/.env" "$BACKUP_DIR/.env"; fi
+            if [ -f "$APP_DIR/docker-compose.yml" ]; then cp "$APP_DIR/docker-compose.yml" "$BACKUP_DIR/docker-compose.yml"; fi
+
+            if command -v rsync >/dev/null 2>&1; then
+              rsync -a "$RELEASE_DIR/data/" "$APP_DIR/data/"
+              rsync -a "$RELEASE_DIR/storage/snapshots/" "$APP_DIR/storage/snapshots/"
+            else
+              cp -R "$RELEASE_DIR/data/." "$APP_DIR/data/"
+              cp -R "$RELEASE_DIR/storage/snapshots/." "$APP_DIR/storage/snapshots/"
+            fi
+
+            cp "$RELEASE_DIR/docker-compose.yml" "$APP_DIR/docker-compose.yml"
+
+            cat > "$APP_DIR/.env" <<EOF
+            IMAGE_NAME=shinhyeok22/backflow:7fcef65499c67fd9d893ee53c9301f077d4ae8b0@sha256:c1b1233920b7eedba580b7b1874680a6c75fe7e662d6201189f1481a0903a975
+            SPRING_PROFILES_ACTIVE=prod
+            APP_SITE_BASE_URL=https://backflowpath.com
+            APP_SITE_NAME=BackflowVerdict
+            APP_PRODUCT_MODE=$APP_PRODUCT_MODE
+            APP_PRODUCT_WORKSPACE_URL=${APP_PRODUCT_WORKSPACE_URL:-}
+            APP_SITE_CONTENT_LAST_MODIFIED=2026-08-02
+            APP_ADMIN_USERNAME=${{ secrets.APP_ADMIN_USERNAME }}
+            APP_ADMIN_PASSWORD=${{ secrets.APP_ADMIN_PASSWORD }}
+            APP_OPS_VERIFICATION_TOKEN=${{ secrets.APP_OPS_VERIFICATION_TOKEN }}
+            SPRING_MAIL_PASSWORD=${{ secrets.SPRING_MAIL_PASSWORD }}
+            JAVA_OPTS=-XX:+UseG1GC -Xms256m -Xmx384m -Xss512k -Djava.security.egd=file:/dev/./urandom
+            EOF
+
+            cd "$APP_DIR"
+            docker compose pull
+            docker compose up -d --remove-orphans
+            docker compose ps
+
+            docker compose exec -T app sh -c 'test -n "$APP_ADMIN_USERNAME" && test -n "$APP_ADMIN_PASSWORD" && test -n "$APP_OPS_VERIFICATION_TOKEN" && test -w /app/leads'
+            echo "Admin, signing configuration and persistent lead storage are configured."
+
+            sudo -n python3 "$RELEASE_DIR/ops/nginx/apply-upload-limit.py" --backup-dir "$BACKUP_DIR/nginx"
+
+            for attempt in $(seq 1 24); do
+              if curl -fsS "http://127.0.0.1:8093/healthz"; then
+                echo
+                echo "BackflowVerdict health check passed on attempt $attempt."
+                break
+              fi
+
+              echo "Health check not ready yet, attempt $attempt/24."
+              sleep 5
+            done
+
+            if ! curl -fsS "http://127.0.0.1:8093/healthz" >/dev/null; then
+              echo "BackflowVerdict health check failed after deploy."
+              docker compose logs --tail=200 app
+              exit 1
+            fi
+
+            smoke_path() {
+              path="$1"
+              expected="$2"
+              body="$(mktemp)"
+              code="$(curl -sS -o "$body" -w '%{http_code}' "http://127.0.0.1:8093$path")"
+              if [ "$code" != "200" ] || ! grep -Fqi "$expected" "$body"; then
+                echo "Smoke check failed for $path: HTTP $code, missing '$expected'."
+                sed -n '1,80p' "$body"
+                return 1
+              fi
+              rm -f "$body"
+            }
+
+            if [ "$APP_PRODUCT_MODE" = "live" ]; then
+              smoke_path "/" "Backflow testing software for small contractors"
+              smoke_path "/" "$APP_PRODUCT_WORKSPACE_URL/#signup"
+              smoke_path "/demo" "$APP_PRODUCT_WORKSPACE_URL/#demo"
+              smoke_path "/pricing" "Free during beta"
+              smoke_path "/resources/" "What happened with your water-control device?"
+            else
+              smoke_path "/" "What happened with your water-control device?"
+            fi
+            smoke_path "/backflow-preventer-installation/" "backflow preventer installation"
+            smoke_path "/backflow-preventer-installation/" "Build my installer brief"
+            smoke_path "/backflow-preventer-diagram/" "Request a model check"
+            smoke_path "/get-help/?issueType=model-identification" 'enctype="multipart/form-data"'
+            smoke_path "/field-desk.js?v=20261118-reference-review" "request_photo_selection"
+            smoke_path "/images/devices/nameplate-guide.svg" "How to read a device label"
+            smoke_path "/backflow-preventer-installation/" "Brenham Hospital: measure the replacement envelope"
+            smoke_path "/images/devices/installation-site-reference.svg" "RPZ installation site reference"
+            smoke_path "/backflow-preventer-diagram/" "Double-check diagram: two checks do not mean two covers."
+            smoke_path "/backflow-preventer-leaking/" "UMass Life Sciences: plan for RPZ discharge"
+            smoke_path "/vacuum-breaker-leaking/" "FEBCO 765: minor leakage and major discharge are different clues."
+            smoke_path "/double-check-valve-leaking/" "California school, 1995: deteriorated internal seals"
+            smoke_path "/images/devices/dcva-field-reference.svg" "Double-check assembly observation points"
+            smoke_path "/images/devices/pvb-field-reference.svg" "Pressure vacuum breaker observation points"
+            smoke_path "/vacuum-breaker-leaking/" "vacuum breaker"
+            smoke_path "/backflow-preventer-diagram/" "Read the parts before choosing"
+            smoke_path "/double-check-valve-leaking/" "An external leak does not prove"
+            smoke_path "/models/wilkins-975xl/" "Check seats, poppets, springs"
+            smoke_path "/models/febco-825y/" "905111"
+            smoke_path "/analytics.js?v=20261012" "merchant_outbound_click"
+            smoke_path "/water-pressure-regulator-adjustment/" "pressure regulator"
+            smoke_path "/backflow-test/" "backflow test"
+            smoke_path "/submit-backflow-report" "submit a backflow test report"
+            smoke_path "/cities/florida/fort-lauderdale/submit-backflow-report" "Fort Lauderdale"
+            smoke_path "/cities/colorado/greeley/approved-backflow-testers" "Greeley"
+            smoke_path "/utilities/florida/lee-county-cross-connection-control/" "Lee County"
+            smoke_path "/robots.txt" "Sitemap:"
+            smoke_path "/sitemap.xml" "/backflow-preventer-installation/"
+
+            sitemap_body="$(mktemp)"
+            curl -fsS "http://127.0.0.1:8093/sitemap.xml" -o "$sitemap_body"
+            if ! grep -Fq "/water-pressure-regulator-symptoms/" "$sitemap_body"; then
+              echo "Published decision route is missing from the sitemap."
+              exit 1
+            fi
+            canonical_body="$(mktemp)"
+            curl -fsS "http://127.0.0.1:8093/backflow-preventer-installation/" -o "$canonical_body"
+            if ! grep -Fq '<link rel="canonical" href="https://backflowpath.com/backflow-preventer-installation/"' "$canonical_body"; then
+              echo "Canonical smoke check failed."
+              exit 1
+            fi
+            rm -f "$sitemap_body" "$canonical_body"
+
+            host_body="$(mktemp)"
+            curl -fsS -H 'Host: backflowpath.com' http://127.0.0.1/backflow-preventer-diagram/ -o "$host_body"
+            grep -Fq "Request a model check" "$host_body"
+            rm -f "$host_body"
+
+            trap - ERR
+            echo "Release $RELEASE_SHA passed health, route, canonical, robots, sitemap, and winner smoke checks."
+
+      - name: Verify the private acquisition dashboard
+        if: steps.product.outputs.mode == 'live'
+        env:
+          ADMIN_USERNAME: ${{ secrets.APP_ADMIN_USERNAME }}
+          ADMIN_PASSWORD: ${{ secrets.APP_ADMIN_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import http.cookiejar
+          import os
+          import re
+          import urllib.parse
+          import urllib.request
+
+          base = "https://backflowpath.com"
+          opener = urllib.request.build_opener(
+              urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+          )
+          opener.addheaders = [("User-Agent", "BackflowPath release verification")]
+          with opener.open(base + "/admin/acquisition", timeout=15) as login:
+              assert urllib.parse.urlparse(login.geturl()).path == "/admin", "Expected the admin sign-in gate"
+              csrf = re.search(r'name="_csrf" value="([^"]+)"', login.read().decode())
+              assert csrf, "Admin sign-in form is missing its request token"
+          form = urllib.parse.urlencode({
+              "username": os.environ["ADMIN_USERNAME"],
+              "password": os.environ["ADMIN_PASSWORD"],
+              "_csrf": csrf[1],
+              "next": "acquisition",
+          }).encode()
+          with opener.open(base + "/admin/login", data=form, timeout=20) as dashboard:
+              assert urllib.parse.urlparse(dashboard.geturl()).path == "/admin/acquisition", "Expected the dashboard after sign-in"
+              assert "no-store" in dashboard.headers.get("Cache-Control", ""), "Dashboard must bypass caches"
+              assert "data-acquisition-ready" in dashboard.read().decode(), "Dashboard is not displaying live workspace counts"
+          print("Authenticated acquisition dashboard loaded live workspace counts.")
+          PY
