@@ -51,7 +51,7 @@
         <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
     @endif
     @if (!page.canonicalUrl().contains("/admin"))
-        <script defer src="/analytics.js?v=20261212-acquisition"></script>
+        <script defer src="/analytics.js?v=20261217-direct-acquisition"></script>
     @endif
     @if (!page.canonicalUrl().contains("/admin") && SiteRuntimeConfig.googleAnalyticsMeasurementId() != null && !SiteRuntimeConfig.googleAnalyticsMeasurementId().isBlank())
         <script async src="https://www.googletagmanager.com/gtag/js?id=${SiteRuntimeConfig.googleAnalyticsMeasurementId()}"></script>

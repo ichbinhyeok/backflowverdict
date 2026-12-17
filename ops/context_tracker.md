@@ -1,5 +1,11 @@
 # Context Tracker
 
+## 2026-12-17 — Direct Portland acquisition and internal QA
+
+- Current status. The acquisition dashboard includes direct landings on the Portland submission guide. It links the practice PDF, free signup, and first issued report to the same browser.
+- Latest decision. Start Portland QA opens a signed QA session and starts fresh attribution. The dashboard puts QA landings and signups in their own tables. Previously identified Portland test accounts appear under QA signups without a tracked landing.
+- Follow-up. Direct visit and sample measurement begins with this release. Compare future visitor and conversion counts after enough non-QA activity has accumulated.
+
 ## 2026-12-17 — Portland first report on mobile
 
 - Current status. A fresh test account on the live site completed the Portland practice PDF, verified its signup email, and issued a signed first report with fictional inspection data. The report stayed unsent.

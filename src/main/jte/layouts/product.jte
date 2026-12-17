@@ -34,7 +34,7 @@
     @if (!page.noindex())
         <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
     @endif
-    <script defer src="/analytics.js?v=20261212-acquisition"></script>
+    <script defer src="/analytics.js?v=20261217-direct-acquisition"></script>
     @if(inspectionPractice)
         <link rel="stylesheet" href="/report-practice.css?v=20261212">
         <script defer src="/report-practice.js?v=20261212-acquisition"></script>

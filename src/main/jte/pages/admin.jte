@@ -32,7 +32,7 @@
             <p class="lede">${authenticated ? "Review captured requests, provider coverage gaps, and the live JSON or CSV store from one protected page." : "Sign in to view the private operations dashboard."}</p>
             @if (authenticated)
                 <div class="hero__actions">
-                    <a class="button button--primary" href="/admin/acquisition">Search acquisition</a>
+                    <a class="button button--primary" href="/admin/acquisition">Acquisition</a>
                 </div>
                 <div class="hero__stats">
                     <span>${leadCount} leads stored</span>
