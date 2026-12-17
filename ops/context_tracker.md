@@ -1,5 +1,12 @@
 # Context Tracker
 
+## 2026-12-17 — Portland first report on mobile
+
+- Current status. A fresh test account on the live site completed the Portland practice PDF, verified its signup email, and issued a signed first report with fictional inspection data. The report stayed unsent.
+- Latest decision. Keep the filing instructions visible and put the practice entry in the first mobile viewport. The inspection workspace puts the approved PDF download ahead of filing actions.
+- What changed this session. The Portland guide now links to both filing instructions and the sample from its opening section. A local iPhone Safari run completed the updated guide, signup and approved PDF download without sending a report.
+- Follow-up. The two changes are ready for deployment verification. Independent customer completion is still unobserved.
+
 ## 2026-12-12 — private search acquisition dashboard
 
 - Current status. Admin operations now links to an acquisition view with period, search engine, and landing path filters. It displays tracked search browsers, sample completions, free signups, first reports, and distinct later inspections using the workspace's protected aggregate.

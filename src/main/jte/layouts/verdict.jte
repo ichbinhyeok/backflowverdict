@@ -41,7 +41,7 @@
         <script defer src="/analytics.js?v=20261212-acquisition"></script>
     @endif
     @if (inspectionPractice)
-        <link rel="stylesheet" href="/report-practice.css?v=20261212">
+        <link rel="stylesheet" href="/report-practice.css?v=20261217">
         <script defer src="/report-practice.js?v=20261212-acquisition"></script>
     @endif
     <script defer src="/verdict.js?v=20261012"></script>

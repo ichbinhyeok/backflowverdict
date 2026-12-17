@@ -65,6 +65,11 @@
 .bp-practice-next .button { margin-top: .7rem; }
 .bp-practice .bp-practice-note { margin-top: .45rem; font-size: .85rem; }
 .bp-guide-practice { margin-block: 1.5rem 3rem; }
+.bp-guide-entry { display: grid; justify-items: start; gap: 1rem; margin-top: 1rem; }
+.bp-guide-entry > a { font-weight: 700; text-underline-offset: .18em; }
+.bp-guide-entry .bv-button { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }
+.bp-guide-entry p { margin: .45rem 0 0; color: var(--bv-muted); font-size: .875rem; }
+#filing-methods { scroll-margin-top: 5rem; }
 @media (max-width: 600px) {
     .bp-practice-intro,.bp-practice-result { grid-template-columns: 1fr; }
     .bp-practice-device div { justify-content: flex-start; }

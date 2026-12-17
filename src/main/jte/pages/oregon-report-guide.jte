@@ -12,6 +12,15 @@
                 <a href="/submit-backflow-report">All report submission routes</a>
                 <h1>${guide.heading()}</h1>
                 <p class="bv-lede">An Oregon-certified tester sends the completed report to ${guide.supplier()} by email or mail.</p>
+                @if (portlandPractice)
+                    <div class="bp-guide-entry">
+                        <a href="#filing-methods">Email and mail instructions</a>
+                        <div>
+                            <a class="bv-button" href="#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">Try a sample Portland report</a>
+                            <p>Training PDF · No account required.</p>
+                        </div>
+                    </div>
+                @endif
             </div>
             <aside class="bv-submit-rule" aria-label="Filing deadline">
                 <span>Filing deadline</span>
@@ -35,9 +44,6 @@
                 <p>${guide.preparation()}</p>
                 <p>Keep a copy of the report and your submission record. Contact the water supplier if you need to verify that they recorded it.</p>
                 <a href="${guide.sourceUrl()}">Read the official ${guide.city()} instructions</a>
-                @if (portlandPractice)
-                    <div class="bv-route__actions"><a href="#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">Try the report workflow</a></div>
-                @endif
             </div>
         </div>
         @if (portlandPractice)
