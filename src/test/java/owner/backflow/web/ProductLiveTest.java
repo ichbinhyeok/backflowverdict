@@ -41,6 +41,7 @@ class ProductLiveTest {
     void keepsSearchLandingPagesOnTheirOriginalCanonicalUrls() throws Exception {
         for (String path : List.of("/", "/resources/", "/demo", "/pricing",
                 ProductController.GUIDES_PATH, ProductController.PORTLAND_GUIDE_PATH, ProductController.SOLO_GUIDE_PATH,
+                ProductController.RETEST_GUIDE_PATH,
                 "/backflow-preventer-diagram/", "/backflow-preventer-installation/",
                 "/states/texas/approved-backflow-testers", "/official-backflow-tester-lists",
                 "/submit-backflow-report", "/backflow-reporting-portals/tokay")) {
@@ -57,7 +58,8 @@ class ProductLiveTest {
         mvc.perform(get(ProductController.GUIDES_PATH))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_GUIDE_PATH + "\"")))
-                .andExpect(content().string(containsString("href=\"" + ProductController.SOLO_GUIDE_PATH + "\"")));
+                .andExpect(content().string(containsString("href=\"" + ProductController.SOLO_GUIDE_PATH + "\"")))
+                .andExpect(content().string(containsString("href=\"" + ProductController.RETEST_GUIDE_PATH + "\"")));
         mvc.perform(get(ProductController.PORTLAND_GUIDE_PATH))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("class=\"bp-page bp-dark-header\"")))
@@ -74,10 +76,12 @@ class ProductLiveTest {
                 .andExpect(content().string(containsString("<loc>https://backflowpath.com" + ProductController.GUIDES_PATH + "</loc>")))
                 .andExpect(content().string(containsString("<loc>https://backflowpath.com" + ProductController.PORTLAND_GUIDE_PATH + "</loc>")))
                 .andExpect(content().string(containsString("<loc>https://backflowpath.com" + ProductController.SOLO_GUIDE_PATH + "</loc>")))
+                .andExpect(content().string(containsString("<loc>https://backflowpath.com" + ProductController.RETEST_GUIDE_PATH + "</loc>")))
+                .andExpect(content().string(not(containsString(ProductController.RETEST_CSV_PATH))))
                 .andExpect(content().string(not(containsString(ProductController.PORTLAND_PRACTICE_PATH))));
         mvc.perform(get(ProductController.SOLO_GUIDE_PATH))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_GUIDE_PATH + "#sample-inspection\"")))
+                .andExpect(content().string(containsString("href=\"/demo#sample-inspection\"")))
                 .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_SAMPLE_INVOICE_PATH + "\"")))
                 .andExpect(content().string(containsString("$49.75")))
                 .andExpect(content().string(containsString("$148.75")))
@@ -87,6 +91,16 @@ class ProductLiveTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(header().string("X-Robots-Tag", "noindex"));
+        mvc.perform(get(ProductController.RETEST_GUIDE_PATH))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + ProductController.RETEST_CSV_PATH + "\"")))
+                .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup\"")));
+        mvc.perform(get(ProductController.RETEST_CSV_PATH))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/csv"))
+                .andExpect(header().string("X-Robots-Tag", "noindex"))
+                .andExpect(header().string("Content-Disposition", containsString("attachment")))
+                .andExpect(content().string(containsString("serial,type,location,due,frequency_months")));
     }
 
     @Test
@@ -269,10 +283,12 @@ class ProductLiveTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup\">Start a real inspection")))
-                .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#demo\" aria-describedby=\"bp-sample-note\">Try a sample inspection")))
+                .andExpect(content().string(containsString("href=\"/demo#sample-inspection\" aria-describedby=\"bp-sample-note\">Make a sample report and invoice")))
                 .andExpect(content().string(containsString("built in the field.")));
         mvc.perform(get("/demo"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"" + ProductController.PORTLAND_PRACTICE_PATH + "\"")))
+                .andExpect(content().string(containsString("data-document-invoice")))
                 .andExpect(content().string(containsString("https://backflowpath.com/workspace/#demo")));
         mvc.perform(get("/resources"))
                 .andExpect(status().isMovedPermanently())

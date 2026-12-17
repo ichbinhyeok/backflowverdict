@@ -4,6 +4,7 @@
 @param String portlandGuidePath
 @param String sampleReportPath
 @param String sampleInvoicePath
+@param String retestGuidePath
 
 @template.layouts.product(page = page, workspace = workspace, darkHeader = true, content = @`
     <article>
@@ -13,7 +14,7 @@
                 <h1>Backflow testing software for solo testers</h1>
                 <p>See what a one-person shop pays at 10 and 30 tests a month and how to get the report to each water supplier.</p>
                 <div class="bp-actions">
-                    <a class="button button--primary" href="${portlandGuidePath + "#sample-inspection"}">Make a sample report and invoice</a>
+                    <a class="button button--primary" href="/demo#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">Make a sample report and invoice</a>
                     <a class="bp-guide-jump" href="#monthly-cost">See monthly costs</a>
                 </div>
             </div>
@@ -92,16 +93,18 @@
                 </section>
 
                 <section id="try-a-visit">
-                    <h2>Try the paperwork for one visit</h2>
-                    <p>Use the fictional Portland job to enter two readings and draw a signature. Download the signed PNWS-AWWA report and customer invoice from the same inspection, then use the free beta for your first real job.</p>
+                    <h2>Check the files from one visit</h2>
+                    <p>The two files below come from the same fictional double check assembly at Alder Plaza, serial DEMO-101. The signed report carries readings of 2.1 and 2.3 psid. The invoice carries the same site and assembly. Change the readings and draw your own signature in the practice.</p>
                     <ul class="bp-guide-toc bp-guide-example-links" aria-label="Practice PDF examples">
                         <li><a href="${sampleReportPath}" target="_blank" rel="noopener">Open the sample report PDF</a></li>
                         <li><a href="${sampleInvoicePath}" target="_blank" rel="noopener">Open the sample invoice PDF</a></li>
                     </ul>
                     <div class="bp-actions">
-                        <a class="button button--primary" href="${portlandGuidePath + "#sample-inspection"}">Try one visit without signing up</a>
+                        <a class="button button--primary" href="/demo#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">Try one visit without signing up</a>
                         <a class="button button--secondary" href="${workspace + "/#signup/start-test"}" data-funnel-event="workspace_signup_click">Start a real inspection</a>
                     </div>
+                    <p><a href="${portlandGuidePath}">Read the Portland form and filing guide</a></p>
+                    <p><a href="${retestGuidePath}">Download the annual test tracking spreadsheet</a></p>
                 </section>
             </div>
         </div>

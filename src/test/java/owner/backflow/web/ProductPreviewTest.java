@@ -71,7 +71,8 @@ class ProductPreviewTest {
                 .andExpect(content().string(not(containsString("<loc>https://backflowpath.com/pricing</loc>"))))
                 .andExpect(content().string(not(containsString("<loc>https://backflowpath.com/resources/</loc>"))))
                 .andExpect(content().string(not(containsString("<loc>https://backflowpath.com" + ProductController.GUIDES_PATH))));
-        for (String path : new String[]{ProductController.GUIDES_PATH, ProductController.PORTLAND_GUIDE_PATH, ProductController.SOLO_GUIDE_PATH}) {
+        for (String path : new String[]{ProductController.GUIDES_PATH, ProductController.PORTLAND_GUIDE_PATH,
+                ProductController.SOLO_GUIDE_PATH, ProductController.RETEST_GUIDE_PATH}) {
             mvc.perform(get(path))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("noindex,follow")));

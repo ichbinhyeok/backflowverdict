@@ -3,6 +3,7 @@
 @param String workspace
 @param String portlandGuidePath
 @param String soloGuidePath
+@param String retestGuidePath
 
 @template.layouts.product(page = page, workspace = workspace, darkHeader = true, content = @`
     <section class="bp-guide-hero">
@@ -24,6 +25,13 @@
             <div>
                 <h3>Backflow testing software for solo testers</h3>
                 <p>Compare monthly prices at 10 and 30 tests, then check where to file around Portland.</p>
+            </div>
+            <span aria-hidden="true">→</span>
+        </a>
+        <a class="bp-guide-index-link" href="${retestGuidePath}">
+            <div>
+                <h3>Backflow test tracking spreadsheet</h3>
+                <p>Download an assembly register and use it to plan your next tests.</p>
             </div>
             <span aria-hidden="true">→</span>
         </a>

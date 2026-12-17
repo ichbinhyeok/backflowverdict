@@ -1,5 +1,13 @@
 # Context Tracker
 
+## 2026-12-18 — Report and invoice sample and annual test tracker
+
+- Current status. The product homepage links directly to the signed report and invoice practice at `/demo`. The Portland guide and the product sample use the same form and PDF generator.
+- Latest decision. Keep the public sample tied to a fictional Portland job. Preserve the full sample workspace as a secondary action.
+- What changed this session. Added a downloadable assembly register with columns that match the workspace importer, a guide for scheduling the next test, and reproducible PDF examples in the software comparison. Direct demo visits use the existing acquisition funnel.
+- Next task. Review search and AI referral landings through first reports and later inspections.
+- Open questions. The new landing pages still need search discovery and observed customer adoption.
+
 ## 2026-12-18 — Search acquisition for backflow testers
 
 - Current status. The product guides provide a signed Portland practice report and invoice, a monthly software comparison, and a source-linked Portland metro filing matrix. The existing submission hub and Portland filing page link to the practice.

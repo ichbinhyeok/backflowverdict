@@ -137,11 +137,11 @@
 .bp-last-call > a { flex-shrink: 0; }
 
 .bp-page-intro, .bp-pricing-page { padding-block: clamp(2.25rem, 5vw, 4.3rem); }
-.bp-demo-intro { grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); }
-.bp-demo-promise { border-left: 3px solid #82688d; background: var(--bp-mist); border-radius: .25rem .65rem .65rem .25rem; padding: 1rem 1.2rem; }
-.bp-demo-promise p { margin-top: .45rem; color: var(--bp-muted); }
+.bp-demo-heading { padding-block: clamp(1.65rem, 4vw, 3.5rem) clamp(1.2rem, 3vw, 2rem); }
 .bp-demo-practice .bp-practice { margin-block: 0; }
-.bp-demo-full { margin-top: 1.2rem; }
+.bp-demo-examples { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: clamp(1rem, 4vw, 3rem); padding-block: 2.25rem; }
+.bp-demo-examples p { margin-block: .65rem; color: var(--bp-muted); }
+.bp-demo-examples a { text-underline-offset: .2em; }
 .bp-price-details { border: 1px solid var(--bp-line); border-top: 4px solid var(--bp-teal); background: #fff; padding: clamp(1.25rem, 3.2vw, 2.6rem); border-radius: .95rem; }
 .bp-price-details .bp-price { font-family: Inter, "Segoe UI", sans-serif; font-weight: 800; font-size: clamp(3rem, 6vw, 4.4rem); line-height: 1; letter-spacing: -.06em; margin-bottom: .85rem; }
 .bp-price span { font: 600 1rem Inter, "Segoe UI", sans-serif; color: var(--bp-muted); letter-spacing: 0; }
@@ -233,7 +233,7 @@
     .bp-home .bp-nav-links { width: 100%; margin-left: 0; border-color: #574859; }
     .bp-dark-header .bp-nav .bp-brand { font-size: 1.32rem; }
     .bp-dark-header .bp-nav-links { border-color: #574859; }
-    .bp-guide-opening--files, .bp-guide-reading { grid-template-columns: minmax(0, 1fr); }
+    .bp-guide-opening--files, .bp-guide-reading, .bp-demo-examples { grid-template-columns: minmax(0, 1fr); }
     .bp-guide-opening h1 { font-size: clamp(2.45rem, 10vw, 4rem); }
     .bp-guide-facts dl { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
     .bp-guide-facts dl > div + div { border-top: 1px solid var(--bp-line); padding-top: .8rem; }

@@ -2,6 +2,7 @@
 @param PageMeta page
 @param String workspace
 @param String soloGuidePath
+@param String retestGuidePath
 
 @template.layouts.product(page = page, workspace = workspace, content = @`
     <section class="bp-wrap bp-pricing-page">
@@ -29,7 +30,7 @@
         <h2 id="pricing-faq">Using the beta on real jobs</h2>
         <div class="bp-faq-list">
             <details><summary>Where can I file reports?</summary><p>Direct supplier email is available for Portland. The inspection’s submission screen shows the filing options for the selected water supplier.</p></details>
-            <details><summary>Can I bring the sites I test today?</summary><p>Yes. Upload a CSV of your sites, customers, and assemblies. You can also export your workspace records.</p></details>
+            <details><summary>Can I bring the sites I test today?</summary><p>Yes. Upload a CSV of your sites, customers, and assemblies. You can also export your workspace records.</p><a href="${retestGuidePath}">Get the sample assembly register</a></details>
             <details><summary>How many emails can I send?</summary><p>Each beta workspace can request up to 25 direct sends per day. You can download a draft when you want to send from your own email app.</p></details>
         </div>
     </section>
