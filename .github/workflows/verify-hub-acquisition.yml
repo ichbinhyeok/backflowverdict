@@ -1,0 +1,41 @@
+name: Verify live submission hub acquisition
+on:
+  push:
+    branches: ["codex/verify-hub-acquisition-20261218"]
+    paths:
+      - .github/workflows/verify-hub-acquisition.yml
+      - ops/workspace/verify-hub-acquisition.cjs
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prepare mobile Safari
+        run: |
+          npm ci
+          npx playwright install --with-deps webkit
+      - name: Wait for the public hub release
+        run: |
+          for attempt in $(seq 1 80); do
+            if curl -fsS --max-time 10 'https://backflowpath.com/submit-backflow-report' -o /tmp/backflow-hub.html &&
+              grep -Fq '20261218-submission-hub' /tmp/backflow-hub.html &&
+              grep -Fq 'Start a free inspection' /tmp/backflow-hub.html; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Check the actual signup and first report with submission disabled
+        env:
+          APP_ADMIN_USERNAME: ${{ secrets.APP_ADMIN_USERNAME }}
+          APP_ADMIN_PASSWORD: ${{ secrets.APP_ADMIN_PASSWORD }}
+          APP_OPS_VERIFICATION_TOKEN: ${{ secrets.APP_OPS_VERIFICATION_TOKEN }}
+          DESK_RESEND_RECEIVING_KEY: ${{ secrets.DESK_RESEND_RECEIVING_KEY }}
+          DESK_RESEND_REPLY_DOMAIN: ${{ vars.DESK_RESEND_REPLY_DOMAIN }}
+        run: node ops/workspace/verify-hub-acquisition.cjs
