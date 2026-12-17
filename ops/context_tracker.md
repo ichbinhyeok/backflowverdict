@@ -1,5 +1,12 @@
 # Context Tracker
 
+## 2026-12-17 — Start a real inspection from the Portland guide
+
+- Current status. The Portland guide's primary workspace action opens free access and continues to Start a test after verification. The official filing instructions and the optional practice PDF remain accessible at the same address.
+- Latest decision. Keep the water supplier unselected until the tester confirms which supplier serves the property.
+- What changed this session. The direct action uses the existing signup event and labels the beta terms before navigation.
+- Follow-up. Use the existing acquisition dashboard to observe first reports and later inspections from the Portland guide. Independent adoption and water bureau recording require separate evidence.
+
 ## 2026-12-17 — Direct Portland acquisition and internal QA
 
 - Current status. The acquisition dashboard includes direct landings on the Portland submission guide. It links the practice PDF, free signup, and first issued report to the same browser.
