@@ -30,7 +30,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" href="/app.css?v=20260712">
-    <link rel="stylesheet" href="/product.css?v=20261217-reference">
+    <link rel="stylesheet" href="/product.css?v=20261217-real-inspection">
     @if (!page.noindex())
         <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
     @endif

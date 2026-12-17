@@ -138,8 +138,8 @@ class ProductLiveTest {
     void sitemapIncludesPublicProductPagesAndKeepsWorkspaceOut() throws Exception {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("https://backflowpath.com/workspace/#signup")))
-                .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#demo\">Try a sample inspection")))
+                .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup\">Start a real inspection")))
+                .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#demo\" aria-describedby=\"bp-sample-note\">Try a sample inspection")))
                 .andExpect(content().string(containsString("built in the field.")));
         mvc.perform(get("/demo"))
                 .andExpect(status().isOk())
