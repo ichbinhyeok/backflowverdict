@@ -35,9 +35,17 @@ final class ReportSamplePdf {
             form.getField("PREVENTER_ADDRESS").setValue("100 Example Way (fictional)");
             form.getField("WATER_SUPPLIER").setValue(guide.supplier());
             form.getField("SERIAL_NUMBER").setValue("DEMO-101");
+            form.getField("LOCATION ").setValue("Pump room");
+            form.getField("INTITIAL_TEST_DATE").setValue("12/15/26");
             ((PDCheckBox) form.getField("Check Box 9")).check(); // DC assembly type
             form.getField("CHECK1_PSID").setValue(check1);
             form.getField("CHECK2_PSID").setValue(check2);
+            // The template reuses field names in the gauge and tester sections.
+            form.getField("RELIEF_OPENED 8").setValue("DEMO-GAUGE");
+            form.getField("RELIEF_OPENED 9").setValue("Example gauge");
+            form.getField("RELIEF_OPENED 10").setValue("12/01/26");
+            form.getField("MAKE 1").setValue("Avery Reed (sample)");
+            form.getField("RELIEF_OPENED 12").setValue("DEMO CERT");
             form.getField("NOTES_REPAIR_PARTS").setValue("Training sample. Fictional data. Do not submit.");
             form.flatten();
 

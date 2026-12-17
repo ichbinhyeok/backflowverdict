@@ -1,5 +1,13 @@
 # Context Tracker
 
+## 2026-12-18 — BackflowPath product guides
+
+- Current status. BackflowPath's product navigation links to a new Guides index at `/blog`. The first guide shows Portland testers how to fill out the PNWS-AWWA form and where to send it.
+- Latest decision. BackflowVerdict's existing guides and city URLs remain on the reference site. New operator guides use the product layout and live at their own URLs.
+- What changed this session. Added the index and article to the live-mode sitemap. The article links to the original form, a signed training example, and the first real inspection. Guide landings use the existing acquisition flow, and example opens have their own event.
+- Next recommended task. Compare search clicks and first issued reports from the product guide after publication.
+- Open questions. Search visits, assistant recommendations, and adoption from the product guide are unmeasured. The preview has not been deployed.
+
 ## 2026-12-18 — Use filing guides as a secondary way to find the product
 
 - Current status. Product navigation groups the sample, pricing, workspace access, and company pages. The public reference site links into the workspace from the supported filing guide results.

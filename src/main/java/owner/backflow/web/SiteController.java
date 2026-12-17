@@ -1317,6 +1317,8 @@ public class SiteController {
         if (product.indexable()) {
             urls.add(new SitemapEntry(canonical("/demo"), homeLastModified()));
             urls.add(new SitemapEntry(canonical("/pricing"), homeLastModified()));
+            urls.add(new SitemapEntry(canonical(ProductController.GUIDES_PATH), ProductController.GUIDES_UPDATED));
+            urls.add(new SitemapEntry(canonical(ProductController.PORTLAND_GUIDE_PATH), ProductController.GUIDES_UPDATED));
             urls.add(new SitemapEntry(canonical("/resources/"), homeLastModified()));
         }
         urls.add(new SitemapEntry(canonical("/about"), homeLastModified()));
