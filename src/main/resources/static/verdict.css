@@ -227,6 +227,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .bv-acceptance span { margin-right: 12px; color: var(--bv-official); font: 600 11px var(--bv-mono); text-transform: uppercase; }
 .bv-route__actions { display: flex; gap: 16px; margin-top: 20px; }
 .bv-route__actions a { border-bottom: 1px solid currentColor; font-weight: 700; text-decoration: none; }
+.bv-route__actions--inspection { flex-wrap: wrap; align-items: center; }
+.bv-route__actions--inspection .bv-button { margin: 0; border-bottom: 0; }
 .bv-report-sample { margin-top: 24px; border: 1px solid var(--bv-line); background: var(--bv-surface); }
 .bv-report-sample summary { padding: 14px 16px; color: var(--bv-action); font-weight: 700; cursor: pointer; }
 .bv-report-sample[open] summary { border-bottom: 1px solid var(--bv-line); }

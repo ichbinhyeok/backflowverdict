@@ -1,5 +1,12 @@
 # Context Tracker
 
+## 2026-12-18 — Start a free inspection from the submission hub
+
+- Current status. The Portland and Lake Oswego search results link to both the official filing guide and free inspection signup. The reporting samples remain available in the same rows.
+- Latest decision. Offer the action for suppliers with a supported email filing workflow. Testers still choose the actual water supplier in the workspace.
+- What changed this session. Both actions preserve the first landing source. Visits to the submission hub without a referrer now enter the Direct cohort. The signup click includes the supplier identifier in analytics.
+- Follow-up. Review the submission hub's signups, first reports, and later inspections in the acquisition dashboard as organic visits accumulate. Independent adoption and water supplier recording are still open questions.
+
 ## 2026-12-17 — Start a real inspection from the Portland guide
 
 - Current status. The Portland guide's primary workspace action opens free access and continues to Start a test after verification. The official filing instructions and the optional practice PDF remain accessible at the same address.

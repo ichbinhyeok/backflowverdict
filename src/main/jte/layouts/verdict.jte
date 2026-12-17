@@ -32,13 +32,13 @@
         <meta property="article:modified_time" content="${page.dateModified().toString()}">
     @endif
     <meta name="twitter:card" content="${page.twitterCard()}">
-    <link rel="stylesheet" href="/verdict.css?v=20261210-report-sample">
+    <link rel="stylesheet" href="/verdict.css?v=20261218-submission-hub">
     <link rel="stylesheet" href="/field-desk.css?v=20261118-reference-review">
     @if (page.productAvailable() && !page.noindex())
         <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
     @endif
     @if (!page.canonicalUrl().contains("/admin/reviews/"))
-        <script defer src="/analytics.js?v=20261217-direct-acquisition"></script>
+        <script defer src="/analytics.js?v=20261218-submission-hub"></script>
     @endif
     @if (inspectionPractice)
         <link rel="stylesheet" href="/report-practice.css?v=20261217">

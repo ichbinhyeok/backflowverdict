@@ -61,7 +61,8 @@ class ProductPreviewTest {
         mvc.perform(get("/submit-backflow-report"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Find where your backflow test report must be submitted")))
-                .andExpect(content().string(containsString("For testers: try a sample inspection in BackflowPath")));
+                .andExpect(content().string(containsString("href=\"https://beta.example.com/#signup/start-test\"")))
+                .andExpect(content().string(containsString("Start a free inspection")));
         mvc.perform(get("/sitemaps/core.xml"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("<loc>https://backflowpath.com/</loc>"))))

@@ -59,7 +59,7 @@
                 <li><span>First report</span><strong>${totals.firstReports()}</strong><small>Report issued</small></li>
                 <li><span>Next inspection</span><strong>${totals.secondInspections()}</strong><small>${totals.returnedOnLaterDay()} on a later day</small></li>
             </ol>
-            <p class="acq-definition">The period starts at the first recorded landing. Direct means the Portland guide opened without a referrer. The next inspection requires a report on a different visit. Later-day returns use the Portland calendar.</p>
+            <p class="acq-definition">The period starts at the first recorded landing. Direct counts visits to the submission hub or Portland guide without a referrer. The next inspection requires a report on a different visit. Later-day returns use the Portland calendar.</p>
 
             @for (var internal : java.util.List.of(false, true))
                 !{ var landingHeading = internal ? "acq-qa" : "acq-by-page";

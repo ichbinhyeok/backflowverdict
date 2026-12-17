@@ -27,13 +27,6 @@
             <div class="bv-submit-rule"><span>Do not stop at “passed”</span><p>Confirm who may submit, which identifier is required, and what proves acceptance.</p></div>
         </div>
     </section>
-    @if (productActive)
-        <aside class="bv-section" aria-label="For backflow testers">
-            <div class="bv-shell bv-route__actions">
-                <a href="/demo#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">For testers: try a sample inspection in BackflowPath</a>
-            </div>
-        </aside>
-    @endif
     <section class="bv-section bv-local">
         <div class="bv-shell bv-local__grid">
             <div><p class="bv-kicker">Search ${workflowCount} official workflows</p><h2>Start with the utility</h2><p>Use the name on the notice or water bill, not only the city where the property sits.</p></div>
@@ -50,7 +43,13 @@
                         <div>
                             <strong>Email or mail</strong>
                             <p>${guide.deadline()}.</p>
-                            <div class="bv-route__actions"><a href="${guide.path()}">How to file in ${guide.city()}</a></div>
+                            <div class="bv-route__actions bv-route__actions--inspection">
+                                <a href="${guide.path()}">How to file in ${guide.city()}</a>
+                                @if (productActive)
+                                    <a class="bv-button" href="${workspace + "/#signup/start-test"}"
+                                       data-funnel-event="workspace_signup_click" data-supplier="${guide.slug()}">Start a free inspection</a>
+                                @endif
+                            </div>
                             @if (productActive)
                                 <details class="bv-report-sample">
                                     <summary>Try a ${guide.city()} sample report</summary>
@@ -72,7 +71,7 @@
                                         </form>
                                         <p class="bv-report-sample__note">Opens in a new tab. Training sample only.</p>
                                         <p class="bv-report-sample__signup">Ready to record a real inspection?
-                                            <a href="${workspace + "/#signup"}" data-funnel-event="report_sample_signup_click"
+                                            <a href="${workspace + "/#signup/start-test"}" data-funnel-event="report_sample_signup_click"
                                                data-supplier="${guide.slug()}">Create a free workspace</a>
                                         </p>
                                     </div>
