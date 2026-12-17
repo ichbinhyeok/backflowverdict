@@ -1,5 +1,10 @@
 # Context Tracker
 
+## 2026-12-18 — Smooth ink in Portland practice documents
+
+- The practice pad and report PDF render the same curves from the visitor's drawn strokes. The optional example now uses a cursive signature.
+- The change is in the local Portland practice preview.
+
 ## 2026-12-18 — Portland document practice and solo software guide
 
 - Current status. The local SaaS guide lets a visitor draw a signature and download a Portland report and a customer invoice for one fictional job without signing in.

@@ -75,11 +75,26 @@ final class PracticeSignature {
         stream.setLineWidth(.75f);
         stream.setLineCapStyle(1);
         stream.setLineJoinStyle(1);
+        float xScale = PAD_RATIO * scale;
+        float xOffset = left - minX * xScale;
+        float yOffset = top + minY * scale;
         for (int[][] stroke : strokes) {
-            stream.moveTo(left + (stroke[0][0] - minX) * PAD_RATIO * scale, top - (stroke[0][1] - minY) * scale);
-            for (int i = 1; i < stroke.length; i++) {
-                stream.lineTo(left + (stroke[i][0] - minX) * PAD_RATIO * scale, top - (stroke[i][1] - minY) * scale);
+            float startX = xOffset + stroke[0][0] * xScale;
+            float startY = yOffset - stroke[0][1] * scale;
+            stream.moveTo(startX, startY);
+            for (int i = 1; i < stroke.length - 1; i++) {
+                float controlX = xOffset + stroke[i][0] * xScale;
+                float controlY = yOffset - stroke[i][1] * scale;
+                float endX = (controlX + xOffset + stroke[i + 1][0] * xScale) / 2;
+                float endY = (controlY + yOffset - stroke[i + 1][1] * scale) / 2;
+                // Convert the pad's quadratic segment to its exact PDF cubic equivalent.
+                stream.curveTo(startX + (controlX - startX) * (2f / 3), startY + (controlY - startY) * (2f / 3),
+                        endX + (controlX - endX) * (2f / 3), endY + (controlY - endY) * (2f / 3), endX, endY);
+                startX = endX;
+                startY = endY;
             }
+            int[] end = stroke[stroke.length - 1];
+            stream.lineTo(xOffset + end[0] * xScale, yOffset - end[1] * scale);
         }
         stream.stroke();
     }

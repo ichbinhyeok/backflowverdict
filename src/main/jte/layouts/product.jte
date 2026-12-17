@@ -44,7 +44,7 @@
         <script defer src="/report-practice.js?v=20261212-acquisition"></script>
     @endif
     @if(documentPractice)
-        <script defer src="/document-practice.js?v=20261218"></script>
+        <script defer src="/document-practice.js?v=20261218-smooth-ink"></script>
     @endif
     @if(!page.noindex() && SiteRuntimeConfig.googleAnalyticsMeasurementId() != null && !SiteRuntimeConfig.googleAnalyticsMeasurementId().isBlank())
         <script async src="https://www.googletagmanager.com/gtag/js?id=${SiteRuntimeConfig.googleAnalyticsMeasurementId()}"></script>

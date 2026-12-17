@@ -15,6 +15,7 @@ document.querySelectorAll('[data-document-practice]').forEach(function (practice
     const context = canvas.getContext('2d');
     const maxPoints = 800;
     const maxStrokes = 24;
+    const minPointSpacing = 8;
     let strokes = [];
     let drawing = null;
     let urls = [];
@@ -35,20 +36,26 @@ document.querySelectorAll('[data-document-practice]').forEach(function (practice
         context.lineWidth = 5;
         context.lineCap = 'round';
         context.lineJoin = 'round';
+        const xScale = canvas.width / 1000;
+        const yScale = canvas.height / 1000;
         for (const stroke of strokes) {
-            const [x, y] = stroke[0];
-            context.moveTo(x * canvas.width / 1000, y * canvas.height / 1000);
-            for (let i = 1; i < stroke.length; i++) {
-                context.lineTo(stroke[i][0] * canvas.width / 1000, stroke[i][1] * canvas.height / 1000);
+            const [startX, startY] = stroke[0];
+            context.moveTo(startX * xScale, startY * yScale);
+            // Use the same midpoint curves as PracticeSignature in the PDF.
+            for (let i = 1; i < stroke.length - 1; i++) {
+                const [x, y] = stroke[i];
+                const [nextX, nextY] = stroke[i + 1];
+                context.quadraticCurveTo(x * xScale, y * yScale, (x + nextX) * xScale / 2, (y + nextY) * yScale / 2);
             }
+            const [endX, endY] = stroke.at(-1);
+            context.lineTo(endX * xScale, endY * yScale);
         }
         context.stroke();
         clear.disabled = strokes.length === 0;
         hint.hidden = strokes.some(stroke => stroke.length > 1);
     }
 
-    function pointAt(event) {
-        const bounds = canvas.getBoundingClientRect();
+    function pointAt(event, bounds) {
         const normalize = value => Math.max(0, Math.min(1000, Math.round(value * 1000)));
         return [
             normalize((event.clientX - bounds.left) / bounds.width),
@@ -58,12 +65,20 @@ document.querySelectorAll('[data-document-practice]').forEach(function (practice
 
     function extendStroke(event) {
         if (!drawing || event.pointerId !== drawing.pointerId || drawing.pointCount >= maxPoints) return;
-        const point = pointAt(event);
-        const last = drawing.stroke.at(-1);
-        if (point[0] === last[0] && point[1] === last[1]) return;
-        drawing.stroke.push(point);
-        drawing.pointCount++;
-        redraw();
+        const eventSamples = event.getCoalescedEvents?.() || [];
+        const samples = eventSamples.length ? eventSamples : [event];
+        const bounds = canvas.getBoundingClientRect();
+        const initialCount = drawing.pointCount;
+        const spacing = event.type === 'pointerup' ? 1 : minPointSpacing;
+        for (const sample of samples) {
+            if (drawing.pointCount >= maxPoints) break;
+            const point = pointAt(sample, bounds);
+            const last = drawing.stroke.at(-1);
+            if (Math.hypot(3 * (point[0] - last[0]), point[1] - last[1]) < spacing) continue;
+            drawing.stroke.push(point);
+            drawing.pointCount++;
+        }
+        if (drawing.pointCount !== initialCount) redraw();
     }
 
     function finishStroke(event) {
@@ -86,7 +101,7 @@ document.querySelectorAll('[data-document-practice]').forEach(function (practice
             status.textContent = 'Clear the pad to draw a new signature.';
             return;
         }
-        const stroke = [pointAt(event)];
+        const stroke = [pointAt(event, canvas.getBoundingClientRect())];
         discardDocuments();
         strokes.push(stroke);
         drawing = {pointerId: event.pointerId, stroke, pointCount: pointCount + 1};
@@ -107,9 +122,20 @@ document.querySelectorAll('[data-document-practice]').forEach(function (practice
     });
     example.addEventListener('click', () => {
         strokes = [
-            [[100, 750], [205, 270], [240, 700], [300, 520], [390, 720], [460, 440],
-                [515, 640], [585, 330], [560, 660], [655, 540], [718, 610], [815, 470]],
-            [[146, 620], [250, 505], [340, 495]]
+            [[110, 753], [128, 680], [160, 530], [197, 338], [224, 215], [244, 176], [257, 211],
+                [265, 329], [259, 489], [254, 659], [269, 705], [294, 650], [313, 600]],
+            [[130, 538], [163, 508], [203, 485], [249, 487], [283, 515]],
+            [[321, 698], [325, 695]],
+            [[350, 766], [378, 670], [412, 476], [450, 253], [471, 174], [480, 236], [471, 379],
+                [445, 594], [427, 738], [436, 781], [460, 688], [481, 533], [505, 312], [531, 204],
+                [552, 180], [574, 229], [581, 302], [568, 386], [541, 448], [511, 461], [481, 433],
+                [490, 484], [525, 568], [557, 646], [586, 679], [611, 667], [638, 602], [653, 539],
+                [671, 506], [684, 542], [678, 600], [650, 638], [634, 623], [646, 683], [670, 693],
+                [694, 649], [711, 577], [724, 549], [736, 570], [729, 621], [709, 650], [731, 682],
+                [752, 661], [776, 581], [800, 533], [819, 536], [828, 580], [807, 649], [784, 670],
+                [772, 642], [790, 558], [826, 487], [854, 407], [879, 270], [894, 201], [905, 242],
+                [890, 357], [862, 487], [838, 604], [840, 659], [861, 671], [887, 632], [925, 573]],
+            [[480, 831], [545, 797], [620, 773], [709, 756], [813, 735], [888, 700], [937, 660]]
         ];
         drawing = null;
         discardDocuments();

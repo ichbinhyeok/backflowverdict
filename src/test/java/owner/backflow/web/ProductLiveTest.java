@@ -15,6 +15,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.contentstream.operator.Operator;
+import org.apache.pdfbox.pdfparser.PDFStreamParser;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.PDFTextStripperByArea;
@@ -111,6 +113,13 @@ class ProductLiveTest {
             assertTrue(invoiceText.contains(PracticeInvoicePdf.VISIT_FEE));
             assertTrue(reportText.contains(ReportSamplePdf.PRACTICE_SERIAL));
             assertTrue(invoiceText.contains(ReportSamplePdf.PRACTICE_SERIAL));
+
+            var streams = report.getPage(0).getContentStreams();
+            var overlay = streams.next();
+            while (streams.hasNext()) overlay = streams.next();
+            assertTrue(new PDFStreamParser(overlay.toByteArray()).parse().stream()
+                    .anyMatch(token -> token instanceof Operator operation && "c".equals(operation.getName())),
+                    "The report overlay should use curves for the drawn signature");
 
             var signedImage = new PDFRenderer(report).renderImage(0);
             var unsignedImage = new PDFRenderer(blankSignature).renderImage(0);
