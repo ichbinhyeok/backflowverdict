@@ -83,7 +83,8 @@ class ProductLiveTest {
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("action=\"" + guide.samplePath() + "\"")))
                     .andExpect(content().string(containsString("data-report-sample-form=\"" + guide.slug() + "\"")))
-                    .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup\"")));
+                    .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup/start-test\"")))
+                    .andExpect(content().string(containsString("data-funnel-event=\"workspace_signup_click\" data-supplier=\"" + guide.slug() + "\">Start a free inspection")));
             byte[] pdf = mvc.perform(get(guide.samplePath()).param("check1", "8.1").param("check2", "5.7"))
                     .andExpect(status().isOk())
                     .andExpect(content().contentType("application/pdf"))
