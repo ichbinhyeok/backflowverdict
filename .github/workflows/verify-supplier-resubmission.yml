@@ -1,0 +1,56 @@
+name: Verify mobile supplier resubmission
+
+on:
+  push:
+    branches: ["codex/verify-supplier-resubmission"]
+    paths: [".github/workflows/verify-supplier-resubmission.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch and verify the pinned workspace build and private QA bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          releases=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate)
+          fetch_asset() {
+            local asset
+            asset=$(jq -ers --arg name "$1" 'flatten | map(select(.tag_name == "workspace-beta-20261210" and .draft))[0].assets[]
+              | select(.name == $name and .state == "uploaded") | .id' <<< "$releases")
+            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > "$2"
+          }
+          fetch_asset backflow-field-desk-portland-replies-20261217.jar field-desk.jar
+          sha256sum --check ops/workspace/field-desk.sha256
+          fetch_asset supplier-resubmission-qa-20261217.zip qa.zip
+          printf '%s  qa.zip\n' bfc1d50190891f2169ce6bd73e60e252b1682169df667ceec72bb4b1ca307351 | sha256sum --check
+          unzip -q qa.zip -d qa
+      - name: Prepare iPhone WebKit
+        run: |
+          npm ci
+          npx playwright install --with-deps webkit
+      - name: Verify mobile correction and the attachment delivered to our inbox
+        env:
+          DESK_RESEND_API_KEY: ${{ secrets.DESK_RESEND_API_KEY }}
+          DESK_RESEND_RECEIVING_KEY: ${{ secrets.DESK_RESEND_RECEIVING_KEY }}
+          DESK_RESEND_FROM: ${{ vars.DESK_RESEND_FROM }}
+          DESK_RESEND_REPLY_DOMAIN: ${{ vars.DESK_RESEND_REPLY_DOMAIN }}
+          DESK_TEST_RESEND_EVENTS: 'true'
+          DESK_TEST_RESEND_REPLIES: 'true'
+          DESK_TEST_REAL_INBOX: 'true'
+        run: |
+          export DESK_TEST_JAR="$GITHUB_WORKSPACE/field-desk.jar"
+          node qa/self-service-closeout.cjs
