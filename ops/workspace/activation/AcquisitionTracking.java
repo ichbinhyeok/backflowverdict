@@ -290,7 +290,7 @@ final class AcquisitionTracking implements WebMvcConfigurer {
         .header("X-Robots-Tag", "noindex").body(new Funnel(rows, signupRows(unlinked)));
   }
 
-  private boolean authorized(String authorization) throws NoSuchAlgorithmException {
+  boolean authorized(String authorization) throws NoSuchAlgorithmException {
     return tokenHash.length == 32 && authorization.startsWith("Bearer ") && MessageDigest.isEqual(
         tokenHash, MessageDigest.getInstance("SHA-256")
             .digest(authorization.substring("Bearer ".length()).getBytes(StandardCharsets.UTF_8)));

@@ -14,6 +14,11 @@ self_service_closeout=${DESK_MAIL_SELF_SERVICE_CLOSEOUT:-false}
 if [[ -n "${DESK_RESEND_WEBHOOK_SECRET:-}" ]]; then
   [[ "$DESK_RESEND_WEBHOOK_SECRET" =~ ^whsec_[A-Za-z0-9+/]+={0,2}$ && -n "${DESK_RESEND_API_KEY:-}" ]]
 fi
+if [[ -n "${DESK_RESEND_REPLY_DOMAIN:-}${DESK_RESEND_RECEIVING_KEY:-}" ]]; then
+  [[ "${DESK_RESEND_REPLY_DOMAIN:-}" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]]
+  [[ "${DESK_RESEND_RECEIVING_KEY:-}" =~ ^re_[a-zA-Z0-9_-]+$ && -n "${DESK_RESEND_WEBHOOK_SECRET:-}" ]]
+  [[ "$DESK_RESEND_RECEIVING_KEY" != "$DESK_RESEND_API_KEY" ]]
+fi
 
 mkdir -p "$runtime/store" "$backup"
 cd "$release"
@@ -86,7 +91,8 @@ rollback() {
     cp "$backup/field-desk.jar" "$backup/compose.yml" "$runtime/"
     if [[ -f "$backup/.env" ]]; then cp "$backup/.env" "$runtime/.env"; fi
     (
-      unset DESK_RESEND_API_KEY DESK_RESEND_WEBHOOK_SECRET DESK_RESEND_FROM DESK_MAIL_TEAMS DESK_MAIL_SELF_SERVICE_CLOSEOUT
+      unset DESK_RESEND_API_KEY DESK_RESEND_WEBHOOK_SECRET DESK_RESEND_RECEIVING_KEY DESK_RESEND_REPLY_DOMAIN \
+        DESK_RESEND_FROM DESK_MAIL_TEAMS DESK_MAIL_SELF_SERVICE_CLOSEOUT
       docker compose -p "$project" up -d --force-recreate
     )
   else
@@ -107,6 +113,10 @@ if [[ -n "${DESK_RESEND_API_KEY:-}" ]]; then
 fi
 if [[ -n "${DESK_RESEND_WEBHOOK_SECRET:-}" ]]; then
   printf 'DESK_RESEND_WEBHOOK_SECRET=%s\n' "$DESK_RESEND_WEBHOOK_SECRET" >> .env
+fi
+if [[ -n "${DESK_RESEND_REPLY_DOMAIN:-}" ]]; then
+  printf 'DESK_RESEND_REPLY_DOMAIN=%s\nDESK_RESEND_RECEIVING_KEY=%s\n' \
+    "$DESK_RESEND_REPLY_DOMAIN" "$DESK_RESEND_RECEIVING_KEY" >> .env
 fi
 install -m 600 "$release/field-desk.jar" field-desk.jar.new
 mv -f field-desk.jar.new field-desk.jar
