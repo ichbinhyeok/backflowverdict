@@ -28,9 +28,9 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" href="/app.css?v=20260712">
-    <link rel="stylesheet" href="/product.css?v=20261212-practice">
+    <link rel="stylesheet" href="/product.css?v=20261217-reference">
     @if (!page.noindex())
         <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
     @endif
@@ -49,20 +49,21 @@
         </script>
     @endif
 </head>
-<body class="bp-page">
+<body class="${currentPath.equals("/") ? "bp-page bp-home" : "bp-page"}">
     <a class="bp-skip" href="#main">Skip to main content</a>
     <header class="bp-header">
         <div class="bp-wrap bp-nav">
             <a class="bp-brand" href="/"><img src="/favicon.svg" width="31" height="31" alt="">BackflowPath</a>
             <nav aria-label="Primary" class="bp-nav-links">
-                <a href="/#workflow">How it works</a>
                 <a href="/demo" aria-current="${currentPath.equals("/demo") ? "page" : null}">Sample</a>
                 <a href="/pricing" aria-current="${currentPath.equals("/pricing") ? "page" : null}">Pricing</a>
                 <a href="/submit-backflow-report">Filing guides</a>
             </nav>
             <div class="bp-account-links">
                 <a class="bp-signin" href="${workspace + "/#dashboard"}">Sign in</a>
-                <a class="button button--primary bp-header-cta" href="${workspace + "/#signup"}">Start free</a>
+                @if (!currentPath.equals("/"))
+                    <a class="button button--primary bp-header-cta" href="${workspace + "/#signup"}">Start free</a>
+                @endif
             </div>
         </div>
     </header>
@@ -78,6 +79,7 @@
                 <a href="/demo">Sample inspection</a>
                 <a href="/pricing">Pricing</a>
                 <a href="${workspace + "/#dashboard"}">Sign in</a>
+                <a href="${workspace + "/#signup"}">Start free</a>
             </nav>
             <nav aria-label="Backflow resources" class="bp-footer-links">
                 <strong>Resources</strong>
