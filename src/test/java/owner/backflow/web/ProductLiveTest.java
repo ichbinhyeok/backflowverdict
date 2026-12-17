@@ -46,6 +46,23 @@ class ProductLiveTest {
     }
 
     @Test
+    void crossLinksToTheProductAreSpecificToFilingHelp() throws Exception {
+        for (String path : List.of("/", "/demo", "/pricing")) {
+            mvc.perform(get(path))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup\"")))
+                    .andExpect(content().string(not(containsString("href=\"/resources/\""))))
+                    .andExpect(content().string(not(containsString("href=\"/submit-backflow-report\""))))
+                    .andExpect(content().string(not(containsString("href=\"/official-backflow-tester-lists\""))));
+        }
+        for (String path : List.of("/resources/", "/backflow-preventer-diagram/", "/backflow-preventer-installation/")) {
+            mvc.perform(get(path))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString(">Tester software</a>"))));
+        }
+    }
+
+    @Test
     void oregonGuidesConnectOfficialFilingInstructionsAndTesterActions() throws Exception {
         for (OregonReportGuide guide : OregonReportGuide.ALL) {
             mvc.perform(get(guide.path()))

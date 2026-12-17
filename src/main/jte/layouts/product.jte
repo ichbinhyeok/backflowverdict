@@ -30,7 +30,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" href="/app.css?v=20260712">
-    <link rel="stylesheet" href="/product.css?v=20261217-real-inspection">
+    <link rel="stylesheet" href="/product.css?v=20261218-product-navigation">
     @if (!page.noindex())
         <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
     @endif
@@ -57,7 +57,6 @@
             <nav aria-label="Primary" class="bp-nav-links">
                 <a href="/demo" aria-current="${currentPath.equals("/demo") ? "page" : null}">Sample</a>
                 <a href="/pricing" aria-current="${currentPath.equals("/pricing") ? "page" : null}">Pricing</a>
-                <a href="/submit-backflow-report">Filing guides</a>
             </nav>
             <div class="bp-account-links">
                 <a class="bp-signin" href="${workspace + "/#dashboard"}">Sign in</a>
@@ -80,12 +79,6 @@
                 <a href="/pricing">Pricing</a>
                 <a href="${workspace + "/#dashboard"}">Sign in</a>
                 <a href="${workspace + "/#signup"}">Start free</a>
-            </nav>
-            <nav aria-label="Backflow resources" class="bp-footer-links">
-                <strong>Resources</strong>
-                <a href="/resources/">Resource library</a>
-                <a href="/submit-backflow-report">Where to submit a report</a>
-                <a href="/official-backflow-tester-lists">Official tester lists</a>
             </nav>
             <nav aria-label="Company" class="bp-footer-links">
                 <strong>Company</strong>

@@ -167,9 +167,6 @@
             <div class="site-header__desktop">
                 <nav class="site-nav" aria-label="Primary">
                     <a href="${page.productAvailable() ? "/resources/" : "/"}">${page.productAvailable() ? "Resources" : "Home"}</a>
-                    @if(page.productAvailable())
-                        <a href="/">Tester software</a>
-                    @endif
                     <a href="/states">States</a>
                     <a href="/metros">Metros</a>
                     <a href="/guides">Guides</a>
@@ -189,9 +186,6 @@
                 <div class="site-menu__panel">
                     <nav class="site-menu__nav" aria-label="Mobile">
                         <a href="${page.productAvailable() ? "/resources/" : "/"}">${page.productAvailable() ? "Resources" : "Home"}</a>
-                        @if(page.productAvailable())
-                            <a href="/">Tester software</a>
-                        @endif
                         <a href="/states">States</a>
                         <a href="/metros">Metros</a>
                         <a href="/guides">Guides</a>
@@ -222,9 +216,6 @@
                 <a href="/guides">Browse all guides</a>
                 <a href="/notice-finder">Notice finder</a>
                 <a href="/official-backflow-tester-lists">Official tester lists</a>
-                @if(page.productAvailable())
-                    <a href="/">Tester software</a>
-                @endif
             </div>
             <div class="footer-column">
                 <span class="footer-column__label">Popular help</span>

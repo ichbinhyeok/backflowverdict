@@ -28,9 +28,9 @@ class ProductPreviewTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Backflow testing software for small contractors")))
                 .andExpect(content().string(containsString("href=\"/demo\"")))
-                .andExpect(content().string(containsString("href=\"/resources/\"")))
+                .andExpect(content().string(not(containsString("href=\"/resources/\""))))
                 .andExpect(content().string(containsString("https://beta.example.com/#dashboard")))
-                .andExpect(content().string(containsString("aria-label=\"Backflow resources\"")))
+                .andExpect(content().string(containsString("aria-label=\"Company\"")))
                 .andExpect(content().string(containsString("https://beta.example.com/#signup")))
                 .andExpect(content().string(containsString("noindex,follow")));
         mvc.perform(get("/demo"))
@@ -51,7 +51,8 @@ class ProductPreviewTest {
                 .andExpect(content().string(containsString("What happened with your water-control device?")))
                 .andExpect(content().string(containsString("https://backflowpath.com/resources/")))
                 .andExpect(content().string(containsString("noindex,follow")))
-                .andExpect(content().string(containsString("Tester software")));
+                .andExpect(content().string(containsString("href=\"/submit-backflow-report\"")))
+                .andExpect(content().string(not(containsString(">Tester software</a>"))));
         mvc.perform(get("/backflow-preventer-diagram/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("https://backflowpath.com/backflow-preventer-diagram/")));
