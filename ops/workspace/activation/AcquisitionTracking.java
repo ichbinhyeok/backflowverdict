@@ -1,5 +1,6 @@
 package owner.backflow.desk;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -48,14 +49,14 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 final class AcquisitionTracking implements WebMvcConfigurer {
   private static final String COOKIE = "bfp_acquisition";
   private static final String PRACTICE_COOKIE = "bfp_practice";
+  private static final String DOWNLOAD_COOKIE = "bfp_practice_download";
   private static final String VISITOR_COOKIE = "bfp_visitor";
   private static final String QA_COOKIE = "bfp_acquisition_qa";
   private static final long QA_SECONDS = Duration.ofHours(4).toSeconds();
-  private static final Set<String> TRACKED_SOURCES = Set.of("google_search", "bing_search", "direct");
+  private static final Set<String> TRACKED_SOURCES = Set.of("google_search", "bing_search", "direct", "ai_referral");
   private static final Pattern VISITOR_ID = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}");
   private static final ZoneId REPORT_DAY_ZONE = ZoneId.of("America/Los_Angeles");
   private static final Logger LOG = LoggerFactory.getLogger(AcquisitionTracking.class);
-  private static final Set<String> SOURCES = Set.of("google_search", "bing_search", "direct", "resource");
   private static final Pattern PATH =
       Pattern.compile("/(?:(?:[a-z0-9][a-z0-9-]*/)*[a-z0-9][a-z0-9-]*/?)?");
   private final JdbcTemplate db;
@@ -66,7 +67,8 @@ final class AcquisitionTracking implements WebMvcConfigurer {
              long secondInspections, long returnedOnLaterDay) {}
 
   record FunnelRow(String landingPath, String source, long visitors, long samples, long signups,
-                   long sampleSignups, long firstReports, long secondInspections, long returnedOnLaterDay) {}
+                   long sampleSignups, long firstReports, long secondInspections, long returnedOnLaterDay,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) Long sampleDownloads) {}
 
   record Funnel(List<FunnelRow> rows, List<Row> unlinkedSignups) {}
 
@@ -77,7 +79,7 @@ final class AcquisitionTracking implements WebMvcConfigurer {
 
   private record Landing(String path, String source) {}
 
-  private record BrowserActivity(Landing landing, boolean practiceCompleted, boolean qa,
+  private record BrowserActivity(Landing landing, boolean practiceCompleted, boolean practiceDownloaded, boolean qa,
                                  List<WorkspaceActivity> workspaces) {}
 
   private static final class WorkspaceActivity {
@@ -97,7 +99,7 @@ final class AcquisitionTracking implements WebMvcConfigurer {
   }
 
   private static final class Counts {
-    long visitors, samples, signups, sampleSignups, firstReports, secondInspections, returnedOnLaterDay;
+    long visitors, samples, sampleDownloads, signups, sampleSignups, firstReports, secondInspections, returnedOnLaterDay;
   }
 
   AcquisitionTracking(JdbcTemplate db, @Value("${desk.acquisition.token-sha256:}") String tokenHash,
@@ -131,6 +133,7 @@ final class AcquisitionTracking implements WebMvcConfigurer {
         """);
     db.execute("create index if not exists desk_acquisition_visitor_landed on desk_acquisition_visitor(landed_at)");
     db.execute("alter table desk_acquisition_visitor add column if not exists is_qa boolean not null default false");
+    db.execute("alter table desk_acquisition_visitor add column if not exists practice_downloaded boolean not null default false");
     db.execute("alter table desk_acquisition_signup add column if not exists is_qa boolean not null default false");
     if (this.qaDomain.matches("[a-z0-9-]+(?:\\.[a-z0-9-]+)+")) {
       db.update("""
@@ -181,7 +184,7 @@ final class AcquisitionTracking implements WebMvcConfigurer {
                           where visitor_id = ? and landing_path = ? and source = ? and is_qa)
             """, Boolean.class, visitorId, landing.path(), landing.source()));
       }
-      if (visitorId != null) saveVisitor(visitorId, landing, practiced, qa);
+      if (visitorId != null) saveVisitor(visitorId, landing, practiced, practiced && visitorDownloaded(request, visitorId), qa);
       db.update("""
           insert into desk_acquisition_signup(team_id, landing_path, source, signup_at, practice_completed, visitor_id, is_qa)
           values (?, ?, ?, ?, ?, ?, ?)
@@ -202,26 +205,28 @@ final class AcquisitionTracking implements WebMvcConfigurer {
     Landing landing = landingCookie(request);
     String visitorId = visitorId(request, landing);
     if (tokenHash.length == 32 && visitorId != null) {
-      saveVisitor(visitorId, landing, visitorPracticed(request, visitorId), hasQaMarker(request));
+      boolean practiced = visitorPracticed(request, visitorId);
+      saveVisitor(visitorId, landing, practiced, practiced && visitorDownloaded(request, visitorId), hasQaMarker(request));
     }
     return ResponseEntity.noContent().build();
   }
 
-  private void saveVisitor(String visitorId, Landing landing, boolean practiced, boolean qa) {
+  private void saveVisitor(String visitorId, Landing landing, boolean practiced, boolean downloaded, boolean qa) {
     try {
       db.update("""
-          insert into desk_acquisition_visitor(visitor_id, landing_path, source, landed_at, practice_completed, is_qa)
-          select ?, ?, ?, ?, ?, ?
+          insert into desk_acquisition_visitor(visitor_id, landing_path, source, landed_at, practice_completed, practice_downloaded, is_qa)
+          select ?, ?, ?, ?, ?, ?, ?
           where not exists (select 1 from desk_acquisition_visitor where visitor_id = ?)
-          """, visitorId, landing.path(), landing.source(), System.currentTimeMillis(), practiced, qa, visitorId);
+          """, visitorId, landing.path(), landing.source(), System.currentTimeMillis(), practiced, downloaded, qa, visitorId);
     } catch (DuplicateKeyException concurrentVisit) {
       // Another request recorded the same browser during navigation.
     }
     if (practiced || qa) {
       db.update("""
-          update desk_acquisition_visitor set practice_completed = practice_completed or ?, is_qa = is_qa or ?
+          update desk_acquisition_visitor set practice_completed = practice_completed or ?,
+            practice_downloaded = practice_downloaded or ?, is_qa = is_qa or ?
           where visitor_id = ? and landing_path = ? and source = ?
-          """, practiced, qa, visitorId, landing.path(), landing.source());
+          """, practiced, downloaded, qa, visitorId, landing.path(), landing.source());
     }
   }
 
@@ -235,12 +240,16 @@ final class AcquisitionTracking implements WebMvcConfigurer {
     return ("portland." + visitorId).equals(cookie(request, PRACTICE_COOKIE));
   }
 
+  private static boolean visitorDownloaded(HttpServletRequest request, String visitorId) {
+    return visitorId.equals(cookie(request, DOWNLOAD_COOKIE));
+  }
+
   private static Landing landingCookie(HttpServletRequest request) {
     String value = cookie(request, COOKIE);
     if (value.length() > 800) return null;
     try {
       String[] landing = URLDecoder.decode(value, StandardCharsets.UTF_8).split("\\|", -1);
-      if (landing.length == 2 && SOURCES.contains(landing[0]) && landing[1].length() <= 220
+      if (landing.length == 2 && (TRACKED_SOURCES.contains(landing[0]) || "resource".equals(landing[0])) && landing[1].length() <= 220
           && PATH.matcher(landing[1]).matches()) return new Landing(landing[1], landing[0]);
     } catch (IllegalArgumentException invalidCookie) {
       return null;
@@ -312,19 +321,21 @@ final class AcquisitionTracking implements WebMvcConfigurer {
   ResponseEntity<?> funnel(
       @RequestHeader(value = "Authorization", defaultValue = "") String authorization,
       @RequestParam(defaultValue = "30") int days,
-      @RequestParam(defaultValue = "false") boolean includeQa) throws NoSuchAlgorithmException {
+      @RequestParam(defaultValue = "false") boolean includeQa,
+      @RequestParam(defaultValue = "false") boolean includeDownloads) throws NoSuchAlgorithmException {
     if (!authorized(authorization)) return ResponseEntity.status(401).cacheControl(CacheControl.noStore()).build();
     if (days < 1 || days > 90) return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).build();
 
     long since = since(days);
     var browsers = new HashMap<String, BrowserActivity>();
     db.query("""
-        select visitor_id, landing_path, source, practice_completed, is_qa
+        select visitor_id, landing_path, source, practice_completed, practice_downloaded, is_qa
         from desk_acquisition_visitor where landed_at >= ?
         """, row -> {
           browsers.put(row.getString("visitor_id"), new BrowserActivity(
               new Landing(row.getString("landing_path"), row.getString("source")),
-              row.getBoolean("practice_completed"), row.getBoolean("is_qa"), new ArrayList<>()));
+              row.getBoolean("practice_completed"), row.getBoolean("practice_downloaded"),
+              row.getBoolean("is_qa"), new ArrayList<>()));
         }, since);
 
     var unlinked = new HashMap<Landing, Counts>();
@@ -347,24 +358,25 @@ final class AcquisitionTracking implements WebMvcConfigurer {
       List<WorkspaceActivity> workspaces = browser.workspaces();
       counts.visitors++;
       if (browser.practiceCompleted()) counts.samples++;
+      if (browser.practiceDownloaded()) counts.sampleDownloads++;
       if (!workspaces.isEmpty()) counts.signups++;
       if (workspaces.stream().anyMatch(workspace -> workspace.practiceCompleted)) counts.sampleSignups++;
       if (workspaces.stream().anyMatch(workspace -> workspace.inspections > 0)) counts.firstReports++;
       if (workspaces.stream().anyMatch(workspace -> workspace.inspections > 1)) counts.secondInspections++;
       if (workspaces.stream().anyMatch(workspace -> workspace.reportDays.size() > 1)) counts.returnedOnLaterDay++;
     }
-    var rows = funnelRows(groups);
+    var rows = funnelRows(groups, includeDownloads);
     var signups = signupRows(unlinked);
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-Robots-Tag", "noindex")
-        .body(includeQa ? new FunnelWithQa(rows, signups, funnelRows(qaGroups), signupRows(qaUnlinked))
+        .body(includeQa ? new FunnelWithQa(rows, signups, funnelRows(qaGroups, includeDownloads), signupRows(qaUnlinked))
                         : new Funnel(rows, signups));
   }
 
-  private static List<FunnelRow> funnelRows(Map<Landing, Counts> groups) {
+  private static List<FunnelRow> funnelRows(Map<Landing, Counts> groups, boolean includeDownloads) {
     var rows = new ArrayList<FunnelRow>();
     groups.forEach((landing, counts) -> rows.add(new FunnelRow(landing.path(), landing.source(),
         counts.visitors, counts.samples, counts.signups, counts.sampleSignups, counts.firstReports,
-        counts.secondInspections, counts.returnedOnLaterDay)));
+        counts.secondInspections, counts.returnedOnLaterDay, includeDownloads ? counts.sampleDownloads : null)));
     rows.sort(Comparator.comparingLong(FunnelRow::visitors).reversed()
         .thenComparing(FunnelRow::landingPath).thenComparing(FunnelRow::source));
     return rows;

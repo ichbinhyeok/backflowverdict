@@ -100,7 +100,19 @@ jobs:
           funnel="$summary/funnel"
           test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$funnel")" = 401
           curl --fail --silent --show-error -H "Authorization: Bearer $APP_OPS_VERIFICATION_TOKEN" "$funnel?includeQa=true" |
-            jq -e '[.rows, .unlinkedSignups, .qaRows, .qaUnlinkedSignups] | all(type == "array")'
+            jq -e '([.rows, .unlinkedSignups, .qaRows, .qaUnlinkedSignups] | all(type == "array"))
+              and ([.rows[], .qaRows[]] | all(has("sampleDownloads") | not))'
+          qa_marker="$(curl --fail --silent --show-error -X POST \
+            -H "Authorization: Bearer $APP_OPS_VERIFICATION_TOKEN" -H 'X-Desk-Request: field-desk' \
+            "$summary/qa" | jq -er '.marker')"
+          visitor="$(cat /proc/sys/kernel/random/uuid)"
+          curl --fail --silent --show-error -X POST -H 'X-Desk-Request: field-desk' -H 'Sec-Fetch-Site: same-origin' \
+            --cookie "bfp_acquisition=ai_referral%7C%2Fblog%2Fportland-backflow-test-report-example; bfp_visitor=$visitor; bfp_practice=portland.$visitor; bfp_practice_download=$visitor; bfp_acquisition_qa=$qa_marker" \
+            "$base/workspace/api/acquisition/visit"
+          curl --fail --silent --show-error -H "Authorization: Bearer $APP_OPS_VERIFICATION_TOKEN" \
+            "$funnel?includeQa=true&includeDownloads=true" |
+            jq -e 'any(.qaRows[]; .source == "ai_referral" and .landingPath == "/blog/portland-backflow-test-report-example"
+              and .samples >= 1 and .sampleDownloads >= 1)'
           test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' \
             -H 'X-Desk-Request: field-desk' -X POST "$base/workspace/api/acquisition/visit")" = 204
           curl --fail --silent --show-error "$base/backflow-preventer-installation/" -o /tmp/guide.html
