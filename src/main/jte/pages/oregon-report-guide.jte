@@ -16,9 +16,10 @@
                     <div class="bp-guide-entry">
                         <a href="#filing-methods">Email and mail instructions</a>
                         <div>
-                            <a class="bv-button" href="#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">Try a sample Portland report</a>
-                            <p>Training PDF · No account required.</p>
+                            <a class="bv-button" href="${workspace + "/#signup/start-test"}" data-funnel-event="workspace_signup_click" data-supplier="portland">Start a real inspection</a>
+                            <p>Free during beta. No card required.</p>
                         </div>
+                        <a href="#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">Try a sample Portland report</a>
                     </div>
                 @endif
             </div>

@@ -60,6 +60,11 @@ class ProductLiveTest {
                             ? "action=\"" + guide.samplePath() + "\""
                             : "href=\"https://backflowpath.com/workspace/#demo\"")))
                     .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup\"")));
+            if (guide.slug().equals("portland")) {
+                mvc.perform(get(guide.path()))
+                        .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup/start-test\" data-funnel-event=\"workspace_signup_click\" data-supplier=\"portland\">Start a real inspection")))
+                        .andExpect(content().string(containsString("href=\"#sample-inspection\"")));
+            }
             mvc.perform(get("/submit-backflow-report"))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("href=\"" + guide.path() + "\"")));
