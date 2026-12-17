@@ -1,0 +1,58 @@
+name: Reclaim BackflowPath image cache for deployment
+on:
+  push:
+    branches: ["codex/recover-backflow-image-space-20261218"]
+    paths: [".github/workflows/recover-backflow-image-cache.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: backflowpath-production
+  cancel-in-progress: false
+jobs:
+  image-cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Reclaim older BackflowPath images available in the registry
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USERNAME }}
+          key: ${{ secrets.OCI_KEY }}
+          command_timeout: 5m
+          script: |
+            set -euo pipefail
+            repo=shinhyeok22/backflow
+            store=/var/lib/containerd
+            cd "$HOME/deploy/backflowpath"
+            current="$(sed -n 's/^IMAGE_NAME=//p' .env)"
+            active=$(docker compose ps -q app)
+            test -n "$active"
+            test "$(docker inspect -f '{{.Config.Image}}' "$active")" = "$current"
+            free() {
+              df -Pk "$store" | awk 'END {print $4}'
+            }
+            backup_kib=$(du -sk data storage/snapshots | awk '{total+=$1} END {print total}')
+            target=$((backup_kib + 196608))
+            echo "Available KiB: $(free). Target KiB: $target."
+
+            referenced=$(docker ps -aq | xargs -r docker inspect -f '{{.Image}}')
+            mapfile -t cached < <(docker image ls --format '{{.Repository}}:{{.Tag}}' "$repo" | awk -F: 'length($NF)==40 && $NF !~ /[^0-9a-f]/')
+            echo "SHA-tagged BackflowPath cache entries: ${#cached[@]}."
+            for image in "${cached[@]:2}"; do
+              if [ "$(free)" -ge "$target" ]; then break; fi
+              case "$image" in
+                "$current"|"$repo:498e830320973954feb39deab916afc8a1e0ccf4"|"$repo:e6f485fac296847ab0ef78cba05c789cb0b52806"|"$repo:acdad7bd994208377b43205f167f142d63324653") continue ;;
+              esac
+              image_id=$(docker image inspect -f '{{.Id}}' "$image")
+              if grep -Fxq "$image_id" <<< "$referenced"; then continue; fi
+              digest=$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$image" | awk -v prefix="$repo@sha256:" 'index($0,prefix)==1 {print; exit}')
+              if [ -z "$digest" ] || ! timeout 15 docker manifest inspect "$image" >/dev/null 2>&1 ||
+                ! timeout 15 docker manifest inspect "$digest" >/dev/null 2>&1; then continue; fi
+              docker image rm --no-prune "$image"
+            done
+            available=$(free)
+            echo "Available KiB after reclaiming cache: $available."
+            test "$(docker inspect -f '{{.State.Running}}' "$active")" = true
+            curl -fsS 'http://127.0.0.1:8093/healthz'
+            test "$available" -ge "$target"
