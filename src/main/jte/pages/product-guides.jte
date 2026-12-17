@@ -2,6 +2,7 @@
 @param PageMeta page
 @param String workspace
 @param String portlandGuidePath
+@param String soloGuidePath
 
 @template.layouts.product(page = page, workspace = workspace, darkHeader = true, content = @`
     <section class="bp-guide-hero">
@@ -14,8 +15,15 @@
         <h2 id="published-guides">Reports and filing</h2>
         <a class="bp-guide-index-link" href="${portlandGuidePath}">
             <div>
-                <h3>How to fill out a Portland backflow test report</h3>
-                <p>Open a signed example, match the assembly sticker to the form, and check where to send the PDF.</p>
+                <h3>Portland backflow test report form and example</h3>
+                <p>Try a signed report and customer invoice from the same visit, then see where to send the report.</p>
+            </div>
+            <span aria-hidden="true">→</span>
+        </a>
+        <a class="bp-guide-index-link" href="${soloGuidePath}">
+            <div>
+                <h3>Backflow testing software for solo testers</h3>
+                <p>Compare monthly prices at 10 and 30 tests, then check where to file around Portland.</p>
             </div>
             <span aria-hidden="true">→</span>
         </a>

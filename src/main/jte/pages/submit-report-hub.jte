@@ -19,6 +19,7 @@
 @param java.util.List<GuideRecord> relatedGuides = java.util.List.of()
 @param boolean productActive = false
 @param String workspace = ""
+@param String portlandPracticeUrl = ""
 
 @template.layouts.verdict(page = page, content = @`
     <section class="bv-submit-hero">
@@ -50,7 +51,9 @@
                                        data-funnel-event="workspace_signup_click" data-supplier="${guide.slug()}">Start a free inspection</a>
                                 @endif
                             </div>
-                            @if (productActive)
+                            @if (productActive && guide.slug().equals("portland"))
+                                <p><a href="${portlandPracticeUrl}" data-funnel-event="report_practice_open" data-supplier="portland">Make a signed Portland report and invoice</a> <small>Sample PDFs, no account needed.</small></p>
+                            @elseif (productActive)
                                 <details class="bv-report-sample">
                                     <summary>Try a ${guide.city()} sample report</summary>
                                     <div class="bv-report-sample__body">

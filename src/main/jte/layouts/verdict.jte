@@ -38,7 +38,7 @@
         <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
     @endif
     @if (!page.canonicalUrl().contains("/admin/reviews/"))
-        <script defer src="/analytics.js?v=20261218-submission-hub"></script>
+        <script defer src="/analytics.js?v=20261218-guide-acquisition"></script>
     @endif
     @if (inspectionPractice)
         <link rel="stylesheet" href="/report-practice.css?v=20261217">

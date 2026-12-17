@@ -6,6 +6,7 @@
 @param String workspace
 @param Content content
 @param boolean inspectionPractice = false
+@param boolean documentPractice = false
 @param boolean darkHeader = false
 !{var currentPath = URI.create(page.canonicalUrl()).getPath(); var guidePage = currentPath.equals("/blog") || currentPath.startsWith("/blog/");}
 
@@ -22,7 +23,10 @@
     <meta property="og:title" content="${page.title()}">
     <meta property="og:description" content="${page.description()}">
     <meta property="og:url" content="${page.canonicalUrl()}">
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="${page.openGraphType()}">
+    @if (page.dateModified() != null)
+        <meta property="article:modified_time" content="${page.dateModified().toString()}">
+    @endif
     <meta property="og:image" content="${page.socialImageUrl()}">
     <meta property="og:image:alt" content="${page.socialImageAltText()}">
     <meta name="twitter:card" content="${page.twitterCard()}">
@@ -31,14 +35,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" href="/app.css?v=20260712">
-    <link rel="stylesheet" href="/product.css?v=20261218-product-guides">
+    <link rel="stylesheet" href="/product.css?v=20261218-tester-guides">
     @if (!page.noindex())
         <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
     @endif
-    <script defer src="/analytics.js?v=20261218-product-guides"></script>
+    <script defer src="/analytics.js?v=20261218-guide-acquisition"></script>
+    @if(inspectionPractice || documentPractice)
+        <link rel="stylesheet" href="/report-practice.css?v=20261218-practice-documents">
+    @endif
     @if(inspectionPractice)
-        <link rel="stylesheet" href="/report-practice.css?v=20261218-product-guides">
         <script defer src="/report-practice.js?v=20261212-acquisition"></script>
+    @endif
+    @if(documentPractice)
+        <script defer src="/document-practice.js?v=20261218-guide-launch"></script>
     @endif
     @if(!page.noindex() && SiteRuntimeConfig.googleAnalyticsMeasurementId() != null && !SiteRuntimeConfig.googleAnalyticsMeasurementId().isBlank())
         <script async src="https://www.googletagmanager.com/gtag/js?id=${SiteRuntimeConfig.googleAnalyticsMeasurementId()}"></script>

@@ -3,6 +3,7 @@
 @param PageMeta page
 @param OregonReportGuide guide
 @param String workspace
+@param String portlandPracticeUrl = ""
 
 !{ var portlandPractice = guide.slug().equals("portland") && !workspace.isBlank(); }
 @template.layouts.verdict(page = page, inspectionPractice = portlandPractice, content = @`
@@ -19,7 +20,7 @@
                             <a class="bv-button" href="${workspace + "/#signup/start-test"}" data-funnel-event="workspace_signup_click" data-supplier="portland">Start a real inspection</a>
                             <p>Free during beta. No card required.</p>
                         </div>
-                        <a href="#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">Try a sample Portland report</a>
+                        <a href="${portlandPracticeUrl}" data-funnel-event="report_practice_open" data-supplier="portland">Make a signed Portland report and invoice</a>
                     </div>
                 @endif
             </div>

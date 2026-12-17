@@ -39,10 +39,10 @@
         if (referrer && referrer.origin === window.location.origin) return;
 
         var source = 'resource';
-        if (!referrer && (productGuide || path === '/submit-backflow-report' ||
-            path === '/cities/oregon/portland/submit-backflow-report')) source = 'direct';
+        if (!referrer && (productGuide || /^\/(?:submit-backflow-report|cities\/oregon\/(?:portland|lake-oswego)\/submit-backflow-report)\/?$/.test(path))) source = 'direct';
         if (referrer && /^(?:www\.)?google\.(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})$/.test(referrer.hostname)) source = 'google_search';
         if (referrer && /^(?:www\.)?bing\.com$/.test(referrer.hostname)) source = 'bing_search';
+        if (referrer && /^(?:(?:www\.)?(?:chatgpt\.com|perplexity\.ai|claude\.ai|you\.com)|chat\.openai\.com|copilot\.microsoft\.com|gemini\.google\.com)$/.test(referrer.hostname)) source = 'ai_referral';
 
         var productPage = path === '/' || /^\/(?:demo|pricing|resources)\/?$/.test(path);
         if (source === 'resource' && productPage) return;
@@ -83,6 +83,13 @@
             var custom = event.target.closest('[data-funnel-event]');
             if (custom && custom.tagName === 'BUTTON') track(custom.dataset.funnelEvent);
             return;
+        }
+        if (anchor.hasAttribute('data-practice-download') && anchor.protocol === 'blob:' && acquisitionEndpoint) {
+            var browserId = cookie(visitorCookie);
+            if (browserId && cookie('bfp_practice') === 'portland.' + browserId && cookie('bfp_practice_download') !== browserId) {
+                document.cookie = 'bfp_practice_download=' + browserId + cookieOptions;
+                recordVisit();
+            }
         }
         if (anchor.dataset.funnelEvent) {
             track(anchor.dataset.funnelEvent, {role: anchor.dataset.shareRole, supplier: anchor.dataset.supplier});

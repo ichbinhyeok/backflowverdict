@@ -34,7 +34,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class AcquisitionDashboardController {
     private static final Logger LOG = LoggerFactory.getLogger(AcquisitionDashboardController.class);
     private static final Set<Integer> PERIODS = Set.of(7, 30, 90);
-    private static final Set<String> SOURCES = Set.of("google_search", "bing_search", "direct", "resource");
+    private static final Set<String> SOURCES = Set.of("google_search", "bing_search", "direct", "resource", "ai_referral");
     private static final String PORTLAND_GUIDE = "/cities/oregon/portland/submit-backflow-report";
     private static final String QA_COOKIE = "bfp_acquisition_qa";
     private final AdminAuthService auth;
@@ -125,7 +125,7 @@ public class AcquisitionDashboardController {
         if (!isAdmin(request)) return "redirect:/admin?next=acquisition";
         csrf.requireValid(request.getSession(false), csrfToken);
         QaSession qa = stop ? new QaSession("", 0) : startQa();
-        for (String name : List.of("bfp_acquisition", "bfp_visitor", "bfp_practice")) {
+        for (String name : List.of("bfp_acquisition", "bfp_visitor", "bfp_practice", "bfp_practice_download")) {
             cookie(response, name, "", 0, false, request.isSecure());
         }
         cookie(response, QA_COOKIE, qa.marker(), qa.seconds(), true, request.isSecure());
@@ -170,7 +170,7 @@ public class AcquisitionDashboardController {
 
     private Funnel load(int days) {
         if (endpoint == null || token.isBlank()) return null;
-        var request = HttpRequest.newBuilder(URI.create(endpoint + "?includeQa=true&days=" + days))
+        var request = HttpRequest.newBuilder(URI.create(endpoint + "?includeQa=true&includeDownloads=true&days=" + days))
                 .timeout(Duration.ofSeconds(5))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .header(HttpHeaders.ACCEPT, "application/json")
@@ -201,6 +201,7 @@ public class AcquisitionDashboardController {
         return switch (source) {
             case "google_search" -> "Google";
             case "bing_search" -> "Bing";
+            case "ai_referral" -> "AI referral";
             case "direct" -> "Direct";
             default -> "Resource";
         };
@@ -213,26 +214,27 @@ public class AcquisitionDashboardController {
 
     public record FunnelRow(String landingPath, String source, long visitors, long samples, long signups,
                             long sampleSignups, long firstReports, long secondInspections,
-                            long returnedOnLaterDay) {}
+                            long returnedOnLaterDay, long sampleDownloads) {}
 
     public record SignupRow(String landingPath, String source, long signups, long sampleSignups,
                             long firstReports, long secondInspections, long returnedOnLaterDay) {}
 
-    public record Totals(long visitors, long samples, long signups, long sampleSignups,
+    public record Totals(long visitors, long samples, long sampleDownloads, long signups, long sampleSignups,
                          long firstReports, long secondInspections, long returnedOnLaterDay) {
         static Totals from(List<FunnelRow> rows) {
-            long visitors = 0, samples = 0, signups = 0, sampleSignups = 0;
+            long visitors = 0, samples = 0, sampleDownloads = 0, signups = 0, sampleSignups = 0;
             long firstReports = 0, secondInspections = 0, returnedOnLaterDay = 0;
             for (FunnelRow row : rows) {
                 visitors += row.visitors();
                 samples += row.samples();
+                sampleDownloads += row.sampleDownloads();
                 signups += row.signups();
                 sampleSignups += row.sampleSignups();
                 firstReports += row.firstReports();
                 secondInspections += row.secondInspections();
                 returnedOnLaterDay += row.returnedOnLaterDay();
             }
-            return new Totals(visitors, samples, signups, sampleSignups, firstReports,
+            return new Totals(visitors, samples, sampleDownloads, signups, sampleSignups, firstReports,
                     secondInspections, returnedOnLaterDay);
         }
     }
