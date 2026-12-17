@@ -95,7 +95,25 @@
 }
 .bp-home .bp-home-hero .button--primary { background: var(--bp-home-pear); color: #25311e; }
 .bp-home .bp-home-hero .button--primary:hover { background: #f0f5e6; }
-.bp-home .bp-home-hero .bp-note { color: #d6c7dc; margin-top: .7rem; font-size: clamp(.82rem, 1.22vw, 1.18rem); }
+.bp-home-choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 1rem;
+    margin-top: .25rem;
+    font-size: clamp(.82rem, 1.22vw, 1.18rem);
+}
+.bp-home .bp-home-choices .bp-note { color: #d6c7dc; margin: 0; font-size: inherit; }
+.bp-home-choices a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--bp-home-ink);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+.bp-home-choices a:hover { color: var(--bp-home-pear); }
 .bp-home-image { background: #595150; width: 100%; }
 .bp-home-image img {
     width: 100%;
