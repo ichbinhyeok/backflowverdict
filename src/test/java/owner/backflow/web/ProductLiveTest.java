@@ -34,6 +34,7 @@ class ProductLiveTest {
     @Test
     void keepsSearchLandingPagesOnTheirOriginalCanonicalUrls() throws Exception {
         for (String path : List.of("/", "/resources/", "/demo", "/pricing",
+                ProductController.GUIDES_PATH, ProductController.PORTLAND_GUIDE_PATH,
                 "/backflow-preventer-diagram/", "/backflow-preventer-installation/",
                 "/states/texas/approved-backflow-testers", "/official-backflow-tester-lists",
                 "/submit-backflow-report", "/backflow-reporting-portals/tokay")) {
@@ -43,6 +44,27 @@ class ProductLiveTest {
                     .andExpect(content().string(containsString("rel=\"canonical\" href=\"https://backflowpath.com" + path + "\"")))
                     .andExpect(content().string(not(containsString("name=\"robots\" content=\"noindex"))));
         }
+    }
+
+    @Test
+    void productGuidesUseProductNavigationAndLinkTheFirstJob() throws Exception {
+        mvc.perform(get(ProductController.GUIDES_PATH))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_GUIDE_PATH + "\"")));
+        mvc.perform(get(ProductController.PORTLAND_GUIDE_PATH))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"bp-page bp-dark-header\"")))
+                .andExpect(content().string(containsString("Signed report example")))
+                .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup/start-test\"")))
+                .andExpect(content().string(not(containsString("/verdict.css"))));
+        mvc.perform(get("/cities/oregon/portland/submit-backflow-report"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/verdict.css")))
+                .andExpect(content().string(not(containsString("/product.css"))));
+        mvc.perform(get("/sitemaps/core.xml"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<loc>https://backflowpath.com" + ProductController.GUIDES_PATH + "</loc>")))
+                .andExpect(content().string(containsString("<loc>https://backflowpath.com" + ProductController.PORTLAND_GUIDE_PATH + "</loc>")));
     }
 
     @Test

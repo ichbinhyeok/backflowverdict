@@ -6,7 +6,8 @@
 @param String workspace
 @param Content content
 @param boolean inspectionPractice = false
-!{var currentPath = URI.create(page.canonicalUrl()).getPath();}
+@param boolean darkHeader = false
+!{var currentPath = URI.create(page.canonicalUrl()).getPath(); var guidePage = currentPath.equals("/blog") || currentPath.startsWith("/blog/");}
 
 <!doctype html>
 <html lang="en">
@@ -30,13 +31,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" href="/app.css?v=20260712">
-    <link rel="stylesheet" href="/product.css?v=20261218-product-navigation">
+    <link rel="stylesheet" href="/product.css?v=20261218-product-guides">
     @if (!page.noindex())
         <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
     @endif
-    <script defer src="/analytics.js?v=20261217-direct-acquisition"></script>
+    <script defer src="/analytics.js?v=20261218-product-guides"></script>
     @if(inspectionPractice)
-        <link rel="stylesheet" href="/report-practice.css?v=20261212">
+        <link rel="stylesheet" href="/report-practice.css?v=20261218-product-guides">
         <script defer src="/report-practice.js?v=20261212-acquisition"></script>
     @endif
     @if(!page.noindex() && SiteRuntimeConfig.googleAnalyticsMeasurementId() != null && !SiteRuntimeConfig.googleAnalyticsMeasurementId().isBlank())
@@ -49,13 +50,14 @@
         </script>
     @endif
 </head>
-<body class="${currentPath.equals("/") ? "bp-page bp-home" : "bp-page"}">
+<body class="${currentPath.equals("/") ? "bp-page bp-home" : darkHeader ? "bp-page bp-dark-header" : "bp-page"}">
     <a class="bp-skip" href="#main">Skip to main content</a>
     <header class="bp-header">
         <div class="bp-wrap bp-nav">
             <a class="bp-brand" href="/"><img src="/favicon.svg" width="31" height="31" alt="">BackflowPath</a>
             <nav aria-label="Primary" class="bp-nav-links">
                 <a href="/demo" aria-current="${currentPath.equals("/demo") ? "page" : null}">Sample</a>
+                <a href="/blog" aria-current="${guidePage ? (currentPath.equals("/blog") ? "page" : "true") : null}">Guides</a>
                 <a href="/pricing" aria-current="${currentPath.equals("/pricing") ? "page" : null}">Pricing</a>
             </nav>
             <div class="bp-account-links">
@@ -76,6 +78,7 @@
             <nav aria-label="Product" class="bp-footer-links">
                 <strong>Product</strong>
                 <a href="/demo">Sample inspection</a>
+                <a href="/blog">Guides</a>
                 <a href="/pricing">Pricing</a>
                 <a href="${workspace + "/#dashboard"}">Sign in</a>
                 <a href="${workspace + "/#signup"}">Start free</a>

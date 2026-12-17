@@ -1,6 +1,7 @@
 package owner.backflow.web;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.Set;
 import owner.backflow.config.AppSiteProperties;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,6 +14,10 @@ import org.springframework.web.servlet.view.RedirectView;
 
 @Controller
 public class ProductController {
+    static final String GUIDES_PATH = "/blog";
+    static final String PORTLAND_GUIDE_PATH = GUIDES_PATH + "/portland-backflow-test-report-example";
+    static final LocalDate GUIDES_UPDATED = LocalDate.of(2026, 12, 18);
+
     private final AppSiteProperties site;
     private final String mode;
     private final String workspace;
@@ -53,6 +58,22 @@ public class ProductController {
         model.addAttribute("practiceGuide", OregonReportGuide.find("portland"));
         return page(model, "/demo", "product-demo", "Try a sample backflow inspection",
                 "Record two practice readings, sign an inspection and preview a Portland report without creating an account.");
+    }
+
+    @GetMapping({GUIDES_PATH, GUIDES_PATH + "/"})
+    String guides(Model model) {
+        if (!active()) throw new NotFoundException("Page not found.");
+        model.addAttribute("portlandGuidePath", PORTLAND_GUIDE_PATH);
+        return page(model, GUIDES_PATH, "product-guides", "Field guides for backflow testers",
+                "Practical guides for backflow testing companies, from preparing field reports to filing with your water supplier.");
+    }
+
+    @GetMapping({PORTLAND_GUIDE_PATH, PORTLAND_GUIDE_PATH + "/"})
+    String portlandReportGuide(Model model) {
+        if (!active()) throw new NotFoundException("Page not found.");
+        model.addAttribute("guide", OregonReportGuide.find("portland"));
+        return page(model, PORTLAND_GUIDE_PATH, "product-guide-portland", "How to fill out a Portland backflow test report",
+                "Open a signed PNWS-AWWA practice example, match Portland’s sticker to the report fields, and see how to send the PDF.");
     }
 
     @GetMapping({"/pricing", "/pricing/"})

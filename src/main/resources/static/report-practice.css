@@ -65,6 +65,16 @@
 .bp-practice-next .button { margin-top: .7rem; }
 .bp-practice .bp-practice-note { margin-top: .45rem; font-size: .85rem; }
 .bp-guide-practice { margin-block: 1.5rem 3rem; }
+.bp-dark-header .bp-guide-practice { margin-block: 0; }
+.bp-dark-header .bp-practice {
+    --practice-ink: var(--bp-ink);
+    --practice-muted: var(--bp-muted);
+    --practice-line: var(--bp-line);
+    --practice-accent: var(--bp-teal);
+}
+.bp-dark-header .bp-practice :is(.bp-practice-device, .bp-paper-icon, .bp-practice-next) { background: var(--bp-mist); }
+.bp-dark-header .bp-practice .button--primary:hover { background: #4d3c56; }
+.bp-dark-header .bp-practice :focus-visible { outline-color: #775184; }
 .bp-guide-entry { display: grid; justify-items: start; gap: 1rem; margin-top: 1rem; }
 .bp-guide-entry > a { font-weight: 700; text-underline-offset: .18em; }
 .bp-guide-entry .bv-button { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }

@@ -1,6 +1,7 @@
 (function () {
     'use strict';
     var path = window.location.pathname;
+    var productGuide = /^\/blog(?:\/|$)/.test(path);
 
     var acquisitionEndpoint = document.querySelector('meta[name="backflow-acquisition"]');
     var visitorCookie = 'bfp_visitor';
@@ -38,7 +39,7 @@
         if (referrer && referrer.origin === window.location.origin) return;
 
         var source = 'resource';
-        if (!referrer && (path === '/submit-backflow-report' ||
+        if (!referrer && (productGuide || path === '/submit-backflow-report' ||
             path === '/cities/oregon/portland/submit-backflow-report')) source = 'direct';
         if (referrer && /^(?:www\.)?google\.(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})$/.test(referrer.hostname)) source = 'google_search';
         if (referrer && /^(?:www\.)?bing\.com$/.test(referrer.hostname)) source = 'bing_search';
@@ -63,7 +64,7 @@
     var model = document.querySelector('[data-model-guide]');
     var referral = new URL(window.location.href).searchParams.get('ref');
     referral = referral && /^[a-z0-9-]{1,48}$/i.test(referral) ? referral : undefined;
-    var group = guide ? 'decision_guides' : model ? 'model_guides' : path === '/backflow-preventer-repair-kits/' ? 'repair_kit_finder' : /^\/utilities\//.test(path) ? 'utility_records' : /^\/cities\//.test(path) ? 'city_pages' : /^\/states\//.test(path) ? 'state_pages' : /^\/providers\//.test(path) ? 'provider_directory' : /submit-backflow-report|notice-finder/.test(path) ? 'submission_routes' : path === '/' ? 'home' : 'support';
+    var group = productGuide ? 'product_guides' : guide ? 'decision_guides' : model ? 'model_guides' : path === '/backflow-preventer-repair-kits/' ? 'repair_kit_finder' : /^\/utilities\//.test(path) ? 'utility_records' : /^\/cities\//.test(path) ? 'city_pages' : /^\/states\//.test(path) ? 'state_pages' : /^\/providers\//.test(path) ? 'provider_directory' : /submit-backflow-report|notice-finder/.test(path) ? 'submission_routes' : path === '/' ? 'home' : 'support';
     function track(name, params) {
         if (typeof window.gtag !== 'function') return;
         window.gtag('event', name, Object.assign({content_group: group, page_path: path, referral_code: referral, transport_type: 'beacon'}, params || {}));

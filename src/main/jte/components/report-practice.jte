@@ -1,6 +1,7 @@
 @import owner.backflow.web.OregonReportGuide
 @param OregonReportGuide guide
 @param String workspace
+@param String signupPath = "/#signup"
 
 <section class="bp-practice" id="sample-inspection" aria-labelledby="sample-inspection-title" data-inspection-practice>
     <div class="bp-practice-intro">
@@ -44,9 +45,9 @@
         <div class="bp-practice-next">
             <h3>Run your first job</h3>
             <p>Use BackflowPath to save your sites, sign reports, and send the customer’s invoice.</p>
-            <a class="button button--primary" href="${workspace + "/#signup"}" data-funnel-event="workspace_signup_click" data-supplier="${guide.slug()}">Create a free workspace</a>
+            <a class="button button--primary" href="${workspace + signupPath}" data-funnel-event="workspace_signup_click" data-supplier="${guide.slug()}">Create a free workspace</a>
             <p class="bp-practice-note">Free during beta. No card required.</p>
         </div>
     </div>
-    <noscript><p class="bp-practice-note"><a href="${workspace + "/#signup"}">Create a free workspace</a> after opening the training PDF.</p></noscript>
+    <noscript><p class="bp-practice-note"><a href="${workspace + signupPath}">Create a free workspace</a> after opening the training PDF.</p></noscript>
 </section>
