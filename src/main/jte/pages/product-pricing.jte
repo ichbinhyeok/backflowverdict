@@ -26,7 +26,7 @@
     <section class="bp-wrap bp-pricing-faq" aria-labelledby="pricing-faq">
         <h2 id="pricing-faq">Using the beta on real jobs</h2>
         <div class="bp-faq-list">
-            <details><summary>Where can I file reports?</summary><p>Direct supplier email is available for Portland. Check the filing guide for your supplier’s destination and requirements.</p><a href="/submit-backflow-report">Look up a supplier</a></details>
+            <details><summary>Where can I file reports?</summary><p>Direct supplier email is available for Portland. The inspection’s submission screen shows the filing options for the selected water supplier.</p></details>
             <details><summary>Can I bring the sites I test today?</summary><p>Yes. Upload a CSV of your sites, customers, and assemblies. You can also export your workspace records.</p></details>
             <details><summary>How many emails can I send?</summary><p>Each beta workspace can request up to 25 direct sends per day. You can download a draft when you want to send from your own email app.</p></details>
         </div>

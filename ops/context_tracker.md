@@ -1,5 +1,13 @@
 # Context Tracker
 
+## 2026-12-18 — Use filing guides as a secondary way to find the product
+
+- Current status. Product navigation groups the sample, pricing, workspace access, and company pages. The public reference site links into the workspace from the supported filing guide results.
+- Latest decision. Use contextual filing links to introduce the product. Keep the guide library useful to people trying to identify or repair equipment.
+- What changed this session. Removed global promotions in the reference navigation and moved pricing’s explanation of filing options into the product page itself.
+- Next recommended task. Track genuine signups and first reports from the supported filing pages.
+- Open question. The existing search traffic has yet to demonstrate repeated adoption by an external inspection company.
+
 ## 2026-12-18 — Start a free inspection from the submission hub
 
 - Current status. The Portland and Lake Oswego search results link to both the official filing guide and free inspection signup. The reporting samples remain available in the same rows.

@@ -89,9 +89,6 @@
                 <a href="/water-pressure-regulator/">Water pressure</a>
                 <a href="/backflow-test/">Testing</a>
                 <a href="/submit-backflow-report">Submit report</a>
-                @if(page.productAvailable())
-                    <a href="/">Tester software</a>
-                @endif
             </nav>
             <a class="bv-header__action" href="/notice-finder">Find my utility</a>
             <details class="bv-menu">
@@ -106,9 +103,6 @@
                     <a href="/notice-finder">Find my utility</a>
                     <a href="/submit-backflow-report">Submit report</a>
                     <a href="/get-help/">Get help</a>
-                    @if(page.productAvailable())
-                        <a href="/">Tester software</a>
-                    @endif
                 </nav>
             </details>
         </div>
@@ -120,9 +114,6 @@
             <div><span>Decide</span><a href="/backflow-library/">Browse library</a><a href="/backflow-preventer-repair-kits/">Find repair kit</a><a href="/backflow-preventer/">Identify device</a><a href="/water-pressure-regulator/">Check pressure</a><a href="/backflow-repair-or-replace/">Repair or replace</a><a href="/failed-backflow-test/">Failed test</a></div>
             <div>
                 <span>Verify</span><a href="/notice-finder">Find utility</a><a href="/official-backflow-tester-lists">Official tester lists</a><a href="/submit-backflow-report">Report submission</a>
-                @if(page.productAvailable())
-                    <a href="/">Tester software</a>
-                @endif
             </div>
             <div><span>Trust</span><a href="/about">About</a><a href="/methodology">Methodology</a><a href="/editorial-standards">Editorial standards</a><a href="/corrections">Corrections</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a></div>
         </div>

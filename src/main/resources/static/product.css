@@ -158,7 +158,7 @@
 .bp-faq-list details a { display: inline-block; margin-bottom: .85rem; text-underline-offset: .2rem; }
 
 .bp-footer { background: #fff; border-top: 1px solid var(--bp-line); }
-.bp-footer-grid { display: grid; grid-template-columns: 1.35fr 1fr 1.25fr .7fr; gap: 1.5rem; padding-block: 2.2rem; }
+.bp-footer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, auto) minmax(6rem, auto); gap: clamp(1.5rem, 5vw, 4rem); padding-block: 2.2rem; }
 .bp-footer-brand p { margin-top: .55rem; color: var(--bp-muted); font-size: .9rem; max-width: 24ch; }
 .bp-footer-links { display: grid; align-content: start; gap: .55rem; font-size: .9rem; }
 .bp-footer-links a { color: var(--bp-muted); text-decoration: none; }
@@ -173,7 +173,7 @@
     .bp-account-links { grid-column: 2; grid-row: 1; gap: .55rem; }
     .bp-page .bp-header-cta { min-height: 2.45rem; padding: .4rem .65rem; }
     .bp-account-links a { font-size: .82rem; }
-    .bp-nav-links { grid-column: 1 / -1; justify-content: space-between; gap: .4rem; border-top: 1px solid var(--bp-line); padding-top: .65rem; }
+    .bp-nav-links { grid-column: 1 / -1; gap: 1.2rem; border-top: 1px solid var(--bp-line); padding-top: .65rem; }
     .bp-nav-links a { font-size: .83rem; }
     .bp-home .bp-nav { width: calc(100% - 2rem); gap: .7rem .4rem; }
     .bp-home .bp-nav-links { width: 100%; margin-left: 0; border-color: #574859; }
