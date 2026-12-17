@@ -6,6 +6,7 @@
 @param String practicePath
 @param String practiceVisitFee
 @param String soloGuidePath
+@param String sampleSignature
 
 @template.layouts.product(page = page, workspace = workspace, documentPractice = true, darkHeader = true, content = @`
     <article>
@@ -13,8 +14,8 @@
             <div class="bp-wrap bp-guide-opening bp-guide-opening--files">
                 <div>
                     <a class="bp-guide-back" href="/blog">← All guides</a>
-                    <h1>How to fill out a Portland backflow test report</h1>
-                    <p>Use a signed example to match the assembly sticker to the right fields before you send the PDF.</p>
+                    <h1>Portland backflow test report form and example</h1>
+                    <p>Get the blank PNWS-AWWA form or make a signed practice report and customer invoice without creating an account.</p>
                     <div class="bp-actions">
                         <a class="button button--primary" href="#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">Try the report and invoice</a>
                         <a class="bp-guide-jump" href="${workspace + "/#signup/start-test"}" data-funnel-event="workspace_signup_click" data-supplier="portland">Start a real inspection</a>
@@ -42,7 +43,7 @@
         </div>
 
         <div class="bp-wrap bp-guide-practice bp-document-practice-wrap">
-            @template.components.document-practice(workspace = workspace, practicePath = practicePath, practiceVisitFee = practiceVisitFee)
+            @template.components.document-practice(workspace = workspace, practicePath = practicePath, practiceVisitFee = practiceVisitFee, sampleSignature = sampleSignature)
         </div>
 
         <div class="bp-wrap bp-guide-reading">
@@ -67,6 +68,12 @@
                 <section id="where-to-file">
                     <h2>Send the report</h2>
                     <p>Oregon-certified testers can send a completed PDF to the Portland Water Bureau email above. Check the supplier on the notice first. Routine tests for Tualatin Valley Water District use <a href="https://www.tvwd.org/1227/For-Certified-Testers" data-link-kind="official">FormLink</a>.</p>
+                    <h3>Before you send the PDF</h3>
+                    <ol class="bp-guide-checklist">
+                        <li>Check the service address, assembly serial number, and test date against the job.</li>
+                        <li>Open the completed PDF and check that the readings, tester certificate number, gauge information, and signature are visible.</li>
+                        <li>Keep the signed PDF and the sent message so you can follow up with the same identifiers.</li>
+                    </ol>
                     <h3>Sending a paper report?</h3>
                     <address>
                         ${guide.supplier()}<br>
@@ -75,7 +82,8 @@
                         @endfor
                     </address>
                     <h3>Need to confirm it was recorded?</h3>
-                    <p>Keep the signed PDF and sent email. Contact Portland Water Bureau at <a href="tel:+15038233256">503-823-3256</a> with the service address, assembly serial number, and test date. <a href="https://www.portland.gov/water/backflow-prevention/testing-requirements-and-reports#Submitting-test-reports" data-link-kind="official">Read the official filing instructions.</a></p>
+                    <p>Contact Portland Water Bureau at <a href="tel:+15038233256">503-823-3256</a> with the service address, assembly serial number, and test date. <a href="${guide.sourceUrl()}" data-link-kind="official">Read the official filing instructions.</a></p>
+                    <p class="bp-note">Filing instructions checked <time datetime="2026-12-18">December 18, 2026</time>.</p>
                 </section>
             </div>
         </div>

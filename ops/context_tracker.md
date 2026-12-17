@@ -1,5 +1,13 @@
 # Context Tracker
 
+## 2026-12-18 — Search acquisition for backflow testers
+
+- Current status. The product guides provide a signed Portland practice report and invoice, a monthly software comparison, and a source-linked Portland metro filing matrix. The existing submission hub and Portland filing page link to the practice.
+- Latest decision. Keep existing landing URLs and put verified utility steps before product actions. Use the practice to show what the software produces on a single job.
+- What changed this session. Added the 10-test and 30-test scenarios, sourced four supplier routes, and extended the private acquisition dashboard with assistant referrals and the first practice PDF download per browser.
+- Next task. Review indexed URLs, search queries, citations where reported, and first reports and later visits from each landing.
+- Open questions. Future citation, adoption, and retention are unmeasured.
+
 ## 2026-12-18 — Smooth ink in Portland practice documents
 
 - The practice pad and report PDF render the same curves from the visitor's drawn strokes. The optional example now uses a cursive signature.

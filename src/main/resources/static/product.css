@@ -190,6 +190,15 @@
 .bp-guide-copy h3 { font-size: 1.18rem; margin: 1.5rem 0 .45rem; }
 .bp-guide-copy address { font-style: normal; line-height: 1.6; }
 .bp-guide-copy a { text-underline-offset: .19em; }
+.bp-guide-table { width: 100%; border-collapse: collapse; margin-block: 1rem; font-size: .94rem; text-align: left; }
+.bp-guide-table :is(th, td) { border-bottom: 1px solid var(--bp-line); padding: .75rem .55rem; vertical-align: top; }
+.bp-guide-table thead { background: var(--bp-mist); color: var(--bp-ink); }
+.bp-guide-table th { font-weight: 650; }
+.bp-guide-table th[scope="row"] { width: 34%; }
+.bp-guide-cost-table :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bp-guide-cost-table th[scope="row"] { width: auto; }
+.bp-guide-checklist { padding-inline-start: 1.2rem; margin-block: .75rem 0; }
+.bp-guide-checklist li + li { margin-top: .35rem; }
 .bp-guide-field-list { margin-block: 1.25rem 0; }
 .bp-guide-example-links { margin-block: .9rem 0; padding: 0; list-style: none; }
 .bp-guide-practice { padding-bottom: clamp(2rem, 5vw, 4rem); }

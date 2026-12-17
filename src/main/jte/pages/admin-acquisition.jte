@@ -16,7 +16,7 @@
 @param java.util.List<FunnelRow> qaRows = java.util.List.of()
 @param java.util.List<SignupRow> qaUnlinked = java.util.List.of()
 
-@template.layouts.app(page = page, extraStylesheet = "/admin-acquisition.css?v=20261212", content = @`
+@template.layouts.app(page = page, extraStylesheet = "/admin-acquisition.css?v=20261218", content = @`
     <div class="container acq-dashboard">
         <a class="acq-back" href="/admin">Back to operations</a>
         <header class="acq-heading">
@@ -38,6 +38,7 @@
                     <option value="direct" selected="${source.equals("direct")}">Direct</option>
                     <option value="google_search" selected="${source.equals("google_search")}">Google</option>
                     <option value="bing_search" selected="${source.equals("bing_search")}">Bing</option>
+                    <option value="ai_referral" selected="${source.equals("ai_referral")}">AI referral</option>
                 </select>
             </label>
             <label>Landing path
@@ -55,11 +56,12 @@
             <ol class="acq-milestones" aria-label="Visitor acquisition milestones" data-acquisition-ready>
                 <li><span>Landings</span><strong>${totals.visitors()}</strong><small>Tracked browsers</small></li>
                 <li><span>Sample completed</span><strong>${totals.samples()}</strong><small>Practice PDF created</small></li>
+                <li><span>PDF downloads</span><strong>${totals.sampleDownloads()}</strong><small>Browsers that clicked a download</small></li>
                 <li><span>Free signups</span><strong>${totals.signups()}</strong><small>${totals.sampleSignups()} after a sample</small></li>
                 <li><span>First report</span><strong>${totals.firstReports()}</strong><small>Report issued</small></li>
                 <li><span>Next inspection</span><strong>${totals.secondInspections()}</strong><small>${totals.returnedOnLaterDay()} on a later day</small></li>
             </ol>
-            <p class="acq-definition">The period starts at the first recorded landing. Direct counts visits to the submission hub or Portland guide without a referrer. The next inspection requires a report on a different visit. Later-day returns use the Portland calendar.</p>
+            <p class="acq-definition">The period starts at the first recorded landing. AI referrals use recognized assistant referrers. PDF downloads count browsers that clicked a download after making a sample. The next inspection requires a report on a different visit. Later-day returns use the Portland calendar.</p>
 
             @for (var internal : java.util.List.of(false, true))
                 !{ var landingHeading = internal ? "acq-qa" : "acq-by-page";
@@ -88,7 +90,7 @@
                             <thead>
                                 <tr>
                                     <th scope="col">Landing page</th><th scope="col">Source</th>
-                                    <th scope="col">Landings</th><th scope="col">Samples</th>
+                                    <th scope="col">Landings</th><th scope="col">Samples</th><th scope="col">PDF downloads</th>
                                     <th scope="col">Signups</th><th scope="col">After sample</th>
                                     <th scope="col">First report</th><th scope="col">Next inspection</th>
                                     <th scope="col">Later day</th>
@@ -99,7 +101,7 @@
                                     <tr>
                                         <th scope="row"><a href="${row.landingPath()}">${row.landingPath()}</a></th>
                                         <td>${AcquisitionDashboardController.sourceLabel(row.source())}</td>
-                                        <td>${row.visitors()}</td><td>${row.samples()}</td>
+                                        <td>${row.visitors()}</td><td>${row.samples()}</td><td>${row.sampleDownloads()}</td>
                                         <td>${row.signups()}</td><td>${row.sampleSignups()}</td>
                                         <td>${row.firstReports()}</td><td>${row.secondInspections()}</td>
                                         <td>${row.returnedOnLaterDay()}</td>

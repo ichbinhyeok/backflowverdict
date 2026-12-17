@@ -86,9 +86,10 @@ public class ProductController {
         model.addAttribute("guide", OregonReportGuide.find("portland"));
         model.addAttribute("practicePath", PORTLAND_PRACTICE_PATH);
         model.addAttribute("practiceVisitFee", PracticeInvoicePdf.VISIT_FEE);
+        model.addAttribute("sampleSignature", PracticeSignature.EXAMPLE_JSON);
         model.addAttribute("soloGuidePath", SOLO_GUIDE_PATH);
-        return page(model, PORTLAND_GUIDE_PATH, "product-guide-portland", "How to fill out a Portland backflow test report",
-                "Enter practice readings and draw a signature to generate a PNWS-AWWA Portland report and customer invoice PDF without an account.");
+        return page(model, PORTLAND_GUIDE_PATH, "product-guide-portland", "Portland backflow test report form and example",
+                "Get the blank PNWS-AWWA form, see a completed Portland report, and make your own signed practice report and invoice PDF without an account.");
     }
 
     @PostMapping(value = PORTLAND_PRACTICE_PATH, consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
@@ -115,7 +116,7 @@ public class ProductController {
         model.addAttribute("sampleReportPath", OregonReportGuide.find("portland").samplePath() + "?check1=2.1&check2=2.3&signed=true");
         model.addAttribute("sampleInvoicePath", PORTLAND_SAMPLE_INVOICE_PATH);
         return page(model, SOLO_GUIDE_PATH, "product-guide-solo", "Backflow testing software for solo testers",
-                "Compare backflow apps for a one-person testing business, see Portland-area filing options, and try a report and invoice from the same inspection.");
+                "Compare BackflowPath, Syncta and Backflow Base at 10 and 30 tests per month. Check filing routes and try a report and invoice from one inspection.");
     }
 
     @GetMapping(value = PORTLAND_SAMPLE_INVOICE_PATH, produces = MediaType.APPLICATION_PDF_VALUE)
@@ -138,6 +139,7 @@ public class ProductController {
             redirect.setExposeModelAttributes(false);
             return new ModelAndView(redirect);
         }
+        model.addAttribute("soloGuidePath", SOLO_GUIDE_PATH);
         String view = page(model, "/pricing", "product-pricing", "Free beta for backflow testing companies",
                 "BackflowPath is free during beta. Create a company workspace without a credit card.");
         return new ModelAndView(view, model.asMap());
@@ -145,8 +147,9 @@ public class ProductController {
 
     private String page(Model model, String path, String template, String title, String description) {
         String origin = site.baseUrl().replaceAll("/+$", "");
+        boolean article = path.equals(PORTLAND_GUIDE_PATH) || path.equals(SOLO_GUIDE_PATH);
         model.addAttribute("page", new PageMeta(title + " | BackflowPath", description, origin + path, !indexable(),
-                null, origin + "/images/product/field-inspection.jpg", "website", null, null,
+                null, origin + "/images/product/field-inspection.jpg", article ? "article" : "website", null, article ? GUIDES_UPDATED : null,
                 "Backflow tester using a phone beside an assembly"));
         model.addAttribute("workspace", workspace);
         return "pages/" + template;

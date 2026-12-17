@@ -44,7 +44,7 @@
 .acq-dashboard .acq-filters .button:hover { background: #114750; }
 .acq-milestones {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     padding: 0;
     margin: 0 0 2rem;
     list-style: none;
@@ -80,7 +80,6 @@
     .acq-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .acq-milestones li:nth-child(odd) { border-left: 0; }
     .acq-milestones li:nth-child(n+3) { border-top: 1px solid var(--acq-line); }
-    .acq-milestones li:last-child { grid-column: 1 / -1; }
     .acq-table th:first-child { position: sticky; inset-inline-start: 0; width: 164px; min-width: 164px; max-width: 164px; border-right: 1px solid var(--acq-line); }
     .acq-table tbody th:first-child { background: #fff; }
 }

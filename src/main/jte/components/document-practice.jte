@@ -1,6 +1,7 @@
 @param String workspace
 @param String practicePath
 @param String practiceVisitFee
+@param String sampleSignature
 
 <section class="bp-practice bp-document-practice" id="sample-inspection" aria-labelledby="sample-inspection-title" data-document-practice>
     <div class="bp-practice-intro">
@@ -36,7 +37,7 @@
                 </div>
                 <div class="bp-practice-signature-label">
                     <p id="practice-signature-help">Draw with your finger or mouse.</p>
-                    <button class="bp-practice-text-button" type="button" data-signature-example>Use a sample signature</button>
+                    <button class="bp-practice-text-button" type="button" data-signature-example data-signature-strokes="${sampleSignature}">Use a sample signature</button>
                 </div>
             </div>
             <button class="button button--primary" type="submit" data-generate-documents disabled>Generate both PDFs</button>
@@ -49,8 +50,8 @@
         <h3 id="practice-documents-title">Your sample PDFs are ready</h3>
         <p data-document-readings></p>
         <div class="bp-document-downloads">
-            <a data-document-report download="backflowpath-portland-sample-report.pdf"><strong>Download report PDF</strong><span>PNWS-AWWA form with your readings and signature</span></a>
-            <a data-document-invoice download="backflowpath-sample-invoice.pdf"><strong>Download invoice PDF</strong><span>Customer invoice for the same visit</span></a>
+            <a data-document-report data-practice-download data-funnel-event="report_sample_report_download" data-supplier="portland" download="backflowpath-portland-sample-report.pdf"><strong>Download report PDF</strong><span>PNWS-AWWA form with your readings and signature</span></a>
+            <a data-document-invoice data-practice-download data-funnel-event="report_sample_invoice_download" data-supplier="portland" download="backflowpath-sample-invoice.pdf"><strong>Download invoice PDF</strong><span>Customer invoice for the same visit</span></a>
         </div>
         <p class="bp-practice-note">Both PDFs contain fictional job details and are marked for practice.</p>
         <a class="button button--primary" href="${workspace + "/#signup/start-test"}" data-funnel-event="workspace_signup_click" data-supplier="portland">Start a real inspection</a>

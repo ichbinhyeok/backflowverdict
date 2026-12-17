@@ -31,14 +31,10 @@ final class ReportSamplePdf {
     }
 
     static byte[] render(OregonReportGuide guide, String check1, String check2, boolean signed) {
-        return render(guide, check1, check2, signed, null);
+        return render(guide, check1, check2, signed ? PracticeSignature.EXAMPLE : null);
     }
 
     static byte[] render(OregonReportGuide guide, String check1, String check2, PracticeSignature signature) {
-        return render(guide, check1, check2, true, signature);
-    }
-
-    private static byte[] render(OregonReportGuide guide, String check1, String check2, boolean signed, PracticeSignature signature) {
         try (var document = Loader.loadPDF(TEMPLATE);
              var output = new ByteArrayOutputStream()) {
             var form = document.getDocumentCatalog().getAcroForm();
@@ -62,7 +58,7 @@ final class ReportSamplePdf {
             form.flatten();
 
             document.getDocumentInformation().setTitle("BackflowPath - PNWS-AWWA training sample");
-            addTrainingMarks(document, signed, signature);
+            addTrainingMarks(document, signature);
             document.save(output);
             return output.toByteArray();
         } catch (IOException exception) {
@@ -70,7 +66,7 @@ final class ReportSamplePdf {
         }
     }
 
-    private static void addTrainingMarks(PDDocument document, boolean signed, PracticeSignature signature) throws IOException {
+    private static void addTrainingMarks(PDDocument document, PracticeSignature signature) throws IOException {
         var page = document.getPage(0);
         var bounds = page.getCropBox();
         float sideMargin = 18;
@@ -89,12 +85,6 @@ final class ReportSamplePdf {
             if (signature != null) {
                 // Initial-test signature box on the original PNWS-AWWA form.
                 signature.draw(stream, 22, 102, 137, 13);
-            } else if (signed) {
-                stream.beginText();
-                stream.setFont(BANNER_FONT, 7);
-                stream.newLineAtOffset(22, 105);
-                stream.showText("/s/ Avery Reed (sample)");
-                stream.endText();
             }
         }
     }

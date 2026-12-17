@@ -79,6 +79,9 @@ class ProductLiveTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_GUIDE_PATH + "#sample-inspection\"")))
                 .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_SAMPLE_INVOICE_PATH + "\"")))
+                .andExpect(content().string(containsString("$49.75")))
+                .andExpect(content().string(containsString("$148.75")))
+                .andExpect(content().string(containsString("EcosConnect")))
                 .andExpect(content().string(containsString("FormLink")));
         mvc.perform(get(ProductController.PORTLAND_SAMPLE_INVOICE_PATH))
                 .andExpect(status().isOk())
@@ -114,11 +117,7 @@ class ProductLiveTest {
             assertTrue(reportText.contains(ReportSamplePdf.PRACTICE_SERIAL));
             assertTrue(invoiceText.contains(ReportSamplePdf.PRACTICE_SERIAL));
 
-            var streams = report.getPage(0).getContentStreams();
-            var overlay = streams.next();
-            while (streams.hasNext()) overlay = streams.next();
-            assertTrue(new PDFStreamParser(overlay.toByteArray()).parse().stream()
-                    .anyMatch(token -> token instanceof Operator operation && "c".equals(operation.getName())),
+            assertTrue(overlayUsesCurves(report),
                     "The report overlay should use curves for the drawn signature");
 
             var signedImage = new PDFRenderer(report).renderImage(0);
@@ -186,7 +185,7 @@ class ProductLiveTest {
             if (guide.slug().equals("portland")) {
                 mvc.perform(get(guide.path()))
                         .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup/start-test\" data-funnel-event=\"workspace_signup_click\" data-supplier=\"portland\">Start a real inspection")))
-                        .andExpect(content().string(containsString("href=\"#sample-inspection\"")));
+                        .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_GUIDE_PATH + "#sample-inspection\"")));
             }
             mvc.perform(get("/submit-backflow-report"))
                     .andExpect(status().isOk())
@@ -204,8 +203,9 @@ class ProductLiveTest {
         for (OregonReportGuide guide : OregonReportGuide.ALL) {
             mvc.perform(get("/submit-backflow-report"))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("action=\"" + guide.samplePath() + "\"")))
-                    .andExpect(content().string(containsString("data-report-sample-form=\"" + guide.slug() + "\"")))
+                    .andExpect(content().string(containsString(guide.slug().equals("portland")
+                            ? "href=\"" + ProductController.PORTLAND_GUIDE_PATH + "#sample-inspection\""
+                            : "action=\"" + guide.samplePath() + "\"")))
                     .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup/start-test\"")))
                     .andExpect(content().string(containsString("data-funnel-event=\"workspace_signup_click\" data-supplier=\"" + guide.slug() + "\">Start a free inspection")));
             byte[] pdf = mvc.perform(get(guide.samplePath()).param("check1", "8.1").param("check2", "5.7"))
@@ -259,7 +259,8 @@ class ProductLiveTest {
         try (var document = Loader.loadPDF(pdf)) {
             String text = new PDFTextStripper().getText(document);
             assertTrue(text.contains("TRAINING SAMPLE - DO NOT FILE"));
-            assertTrue(text.contains("/s/ Avery Reed (sample)"));
+            assertTrue(text.contains("Avery Reed (sample)"));
+            assertTrue(overlayUsesCurves(document));
         }
     }
 
@@ -283,5 +284,12 @@ class ProductLiveTest {
                 .andExpect(content().string(containsString("<loc>https://backflowpath.com/resources/</loc>")))
                 .andExpect(content().string(containsString("<loc>https://backflowpath.com/backflow-preventer-diagram/</loc>")))
                 .andExpect(content().string(not(containsString("https://backflowpath.com/workspace"))));
+    }
+    private static boolean overlayUsesCurves(org.apache.pdfbox.pdmodel.PDDocument document) throws java.io.IOException {
+        var streams = document.getPage(0).getContentStreams();
+        var overlay = streams.next();
+        while (streams.hasNext()) overlay = streams.next();
+        return new PDFStreamParser(overlay.toByteArray()).parse().stream()
+                .anyMatch(token -> token instanceof Operator operation && "c".equals(operation.getName()));
     }
 }

@@ -439,7 +439,7 @@ public class SiteController {
     public String submitBackflowReportHubPage(Model model) {
         List<UtilityRecord> utilities = portalUtilities("all");
         List<FaqItem> faqItems = submitReportHubFaqItems();
-        LocalDate modified = latestDate(latestUtilityModified(utilities), OregonReportGuide.LAST_REVIEWED);
+        LocalDate modified = latestDate(latestUtilityModified(utilities), portlandFilingLastModified());
         model.addAttribute("page", page(
                 "Find where to submit a backflow test report | BackflowVerdict",
                 "Find the official portal, email, or mailing address for a backflow test report and check who files it.",
@@ -463,6 +463,7 @@ public class SiteController {
         model.addAttribute("portalHubPathsByUtility", portalHubPathsFor(utilities));
         model.addAttribute("productActive", product.active());
         model.addAttribute("workspace", product.workspaceUrl());
+        model.addAttribute("portlandPracticeUrl", product.active() ? ProductController.PORTLAND_GUIDE_PATH + "#sample-inspection" : "");
         model.addAttribute("faqItems", faqItems);
         model.addAttribute("priorityRoutes", priorityRoutesForIntent("submit-backflow-report", 12));
         model.addAttribute("relatedGuides", guidesByPreferredSlugs(List.of(
@@ -512,9 +513,10 @@ public class SiteController {
                         new BreadcrumbItem("Submit backflow report", canonical("/submit-backflow-report")),
                         new BreadcrumbItem(guide.city(), canonical(guide.path()))
                 ))
-        ).withDateModified(OregonReportGuide.LAST_REVIEWED));
+        ).withDateModified(guide.slug().equals("portland") ? portlandFilingLastModified() : OregonReportGuide.LAST_REVIEWED));
         model.addAttribute("guide", guide);
         model.addAttribute("workspace", product.workspaceUrl());
+        model.addAttribute("portlandPracticeUrl", product.active() ? ProductController.PORTLAND_GUIDE_PATH + "#sample-inspection" : "");
         return "pages/oregon-report-guide";
     }
 
@@ -1343,13 +1345,18 @@ public class SiteController {
         return urls;
     }
 
+    private LocalDate portlandFilingLastModified() {
+        return product.indexable() ? ProductController.GUIDES_UPDATED : OregonReportGuide.LAST_REVIEWED;
+    }
+
     private List<SitemapEntry> portalSitemapEntries() {
         List<SitemapEntry> urls = new ArrayList<>();
         List<UtilityRecord> officialTesterUtilities = officialTesterUtilities();
         urls.add(new SitemapEntry(canonical("/submit-backflow-report"),
-                latestDate(latestUtilityModified(portalUtilities("all")), OregonReportGuide.LAST_REVIEWED)));
+                latestDate(latestUtilityModified(portalUtilities("all")), portlandFilingLastModified())));
         OregonReportGuide.ALL.forEach(guide ->
-                urls.add(new SitemapEntry(canonical(guide.path()), OregonReportGuide.LAST_REVIEWED)));
+                urls.add(new SitemapEntry(canonical(guide.path()),
+                        guide.slug().equals("portland") ? portlandFilingLastModified() : OregonReportGuide.LAST_REVIEWED)));
         urls.add(new SitemapEntry(canonical("/official-backflow-tester-lists"), latestUtilityModified(officialTesterUtilities)));
         urls.add(new SitemapEntry(canonical("/backflow-reporting-portals"), latestUtilityModified(portalUtilities("all"))));
         for (String portalSlug : PORTAL_SLUGS) {

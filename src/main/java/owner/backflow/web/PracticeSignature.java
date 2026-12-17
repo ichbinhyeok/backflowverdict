@@ -5,6 +5,9 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.awt.Color;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,6 +21,8 @@ final class PracticeSignature {
     private static final ObjectMapper MAPPER = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
+    static final String EXAMPLE_JSON = loadExample();
+    static final PracticeSignature EXAMPLE = parse(EXAMPLE_JSON);
 
     private final int[][][] strokes;
     private int minX = AXIS_MAX;
@@ -101,6 +106,14 @@ final class PracticeSignature {
 
     private static boolean validCoordinate(int coordinate) {
         return coordinate >= 0 && coordinate <= AXIS_MAX;
+    }
+
+    private static String loadExample() {
+        try (var source = Objects.requireNonNull(PracticeSignature.class.getResourceAsStream("/forms/example-tester-signature.json"))) {
+            return new String(source.readAllBytes(), StandardCharsets.UTF_8).strip();
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Could not load the practice signature.", exception);
+        }
     }
 
     private static ResponseStatusException invalid() {

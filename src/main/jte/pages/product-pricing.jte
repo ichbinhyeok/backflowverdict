@@ -1,6 +1,7 @@
 @import owner.backflow.web.PageMeta
 @param PageMeta page
 @param String workspace
+@param String soloGuidePath
 
 @template.layouts.product(page = page, workspace = workspace, content = @`
     <section class="bp-wrap bp-pricing-page">
@@ -12,6 +13,7 @@
                 <a class="button button--secondary" href="/demo#sample-inspection">Try a sample inspection</a>
             </div>
             <p class="bp-note">No card required for signup.</p>
+            <p class="bp-note"><a href="${soloGuidePath}">Compare prices for solo testers</a></p>
         </div>
         <section class="bp-price-details" aria-labelledby="price-includes">
             <p class="bp-price" aria-label="Zero dollars during beta">$0 <span>during beta</span></p>
