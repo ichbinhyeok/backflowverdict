@@ -1,0 +1,33 @@
+name: Verify live Portland direct inspection
+on:
+  push:
+    branches: ["codex/verify-portland-direct-live-20261217"]
+    paths:
+      - .github/workflows/verify-portland-direct-live.yml
+      - ops/workspace/verify-portland-direct-live.cjs
+permissions:
+  contents: read
+concurrency:
+  group: verify-portland-direct-live
+  cancel-in-progress: false
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prepare mobile Safari
+        run: |
+          npm ci
+          npx playwright install --with-deps webkit
+      - name: Check the live direct signup and internal cohort with dispatch blocked
+        env:
+          APP_ADMIN_USERNAME: ${{ secrets.APP_ADMIN_USERNAME }}
+          APP_ADMIN_PASSWORD: ${{ secrets.APP_ADMIN_PASSWORD }}
+          APP_OPS_VERIFICATION_TOKEN: ${{ secrets.APP_OPS_VERIFICATION_TOKEN }}
+          DESK_RESEND_RECEIVING_KEY: ${{ secrets.DESK_RESEND_RECEIVING_KEY }}
+          DESK_RESEND_REPLY_DOMAIN: ${{ vars.DESK_RESEND_REPLY_DOMAIN }}
+        run: node ops/workspace/verify-portland-direct-live.cjs
