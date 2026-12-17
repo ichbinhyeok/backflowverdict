@@ -35,11 +35,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" href="/app.css?v=20260712">
-    <link rel="stylesheet" href="/product.css?v=20261218-tester-guides">
+    <link rel="stylesheet" href="/product.css?v=20261218-document-demo">
     @if (!page.noindex())
         <meta name="backflow-acquisition" content="/workspace/api/acquisition/visit">
     @endif
-    <script defer src="/analytics.js?v=20261218-guide-acquisition"></script>
+    <script defer src="/analytics.js?v=20261218-document-demo"></script>
     @if(inspectionPractice || documentPractice)
         <link rel="stylesheet" href="/report-practice.css?v=20261218-practice-documents">
     @endif

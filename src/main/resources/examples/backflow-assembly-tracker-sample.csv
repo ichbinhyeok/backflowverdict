@@ -1,0 +1,4 @@
+customer,site,address,utility,serial,type,location,due,frequency_months,customer_email,make,model,size
+Alder Plaza Management,Alder Plaza,"100 Example Way, Portland, OR",Portland Water Bureau,DEMO-101,DCVA,Pump room,2027-02-12,12,alder@example.invalid,Watts,007,1 in
+Alder Plaza Management,Alder Plaza,"100 Example Way, Portland, OR",Portland Water Bureau,DEMO-102,DCVA,Loading dock,2027-03-04,12,alder@example.invalid,Watts,007,1 in
+Cedar Court Management,Cedar Court,"200 Sample Lane, Portland, OR",Portland Water Bureau,DEMO-103,DCVA,Mechanical room,2027-04-09,12,cedar@example.invalid,Watts,007,1 in

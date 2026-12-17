@@ -8,7 +8,7 @@
             <h1 id="product-hero-title">Backflow reports <span>built in the field.</span></h1>
             <p>Record a test, sign it, and get the report and invoice ready to send.</p>
             <div class="bp-actions">
-                <a class="button button--primary" href="${workspace + "/#demo"}" aria-describedby="bp-sample-note">Try a sample inspection</a>
+                <a class="button button--primary" href="/demo#sample-inspection" aria-describedby="bp-sample-note">Make a sample report and invoice</a>
             </div>
             <div class="bp-home-choices">
                 <p id="bp-sample-note" class="bp-note">No account needed for the sample.</p>

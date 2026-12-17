@@ -39,7 +39,7 @@
         if (referrer && referrer.origin === window.location.origin) return;
 
         var source = 'resource';
-        if (!referrer && (productGuide || /^\/(?:submit-backflow-report|cities\/oregon\/(?:portland|lake-oswego)\/submit-backflow-report)\/?$/.test(path))) source = 'direct';
+        if (!referrer && (productGuide || /^\/(?:demo|submit-backflow-report|cities\/oregon\/(?:portland|lake-oswego)\/submit-backflow-report)\/?$/.test(path))) source = 'direct';
         if (referrer && /^(?:www\.)?google\.(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})$/.test(referrer.hostname)) source = 'google_search';
         if (referrer && /^(?:www\.)?bing\.com$/.test(referrer.hostname)) source = 'bing_search';
         if (referrer && /^(?:(?:www\.)?(?:chatgpt\.com|perplexity\.ai|claude\.ai|you\.com)|chat\.openai\.com|copilot\.microsoft\.com|gemini\.google\.com)$/.test(referrer.hostname)) source = 'ai_referral';
