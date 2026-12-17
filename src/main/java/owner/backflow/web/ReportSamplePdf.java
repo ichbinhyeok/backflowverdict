@@ -15,6 +15,10 @@ import org.apache.pdfbox.pdmodel.interactive.form.PDCheckBox;
 
 final class ReportSamplePdf {
     static final String TEMPLATE_PATH = "/forms/pnws-awwa-backflow-test-report-fillable.pdf";
+    static final String PRACTICE_SITE = "Alder Plaza";
+    static final String PRACTICE_ADDRESS = "100 Example Way";
+    static final String PRACTICE_SERIAL = "DEMO-101";
+    static final String PRACTICE_DATE = "12/15/26";
     private static final Pattern READING = Pattern.compile("[0-9]{1,2}(?:[.][0-9])?");
     private static final byte[] TEMPLATE = loadTemplate();
     private static final PDType1Font BANNER_FONT = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
@@ -27,16 +31,24 @@ final class ReportSamplePdf {
     }
 
     static byte[] render(OregonReportGuide guide, String check1, String check2, boolean signed) {
+        return render(guide, check1, check2, signed, null);
+    }
+
+    static byte[] render(OregonReportGuide guide, String check1, String check2, PracticeSignature signature) {
+        return render(guide, check1, check2, true, signature);
+    }
+
+    private static byte[] render(OregonReportGuide guide, String check1, String check2, boolean signed, PracticeSignature signature) {
         try (var document = Loader.loadPDF(TEMPLATE);
              var output = new ByteArrayOutputStream()) {
             var form = document.getDocumentCatalog().getAcroForm();
             form.setNeedAppearances(false);
-            form.getField("Property_Name").setValue("Alder Plaza (training example)");
-            form.getField("PREVENTER_ADDRESS").setValue("100 Example Way (fictional)");
+            form.getField("Property_Name").setValue(PRACTICE_SITE + " (training example)");
+            form.getField("PREVENTER_ADDRESS").setValue(PRACTICE_ADDRESS + " (fictional)");
             form.getField("WATER_SUPPLIER").setValue(guide.supplier());
-            form.getField("SERIAL_NUMBER").setValue("DEMO-101");
+            form.getField("SERIAL_NUMBER").setValue(PRACTICE_SERIAL);
             form.getField("LOCATION ").setValue("Pump room");
-            form.getField("INTITIAL_TEST_DATE").setValue("12/15/26");
+            form.getField("INTITIAL_TEST_DATE").setValue(PRACTICE_DATE);
             ((PDCheckBox) form.getField("Check Box 9")).check(); // DC assembly type
             form.getField("CHECK1_PSID").setValue(check1);
             form.getField("CHECK2_PSID").setValue(check2);
@@ -50,7 +62,7 @@ final class ReportSamplePdf {
             form.flatten();
 
             document.getDocumentInformation().setTitle("BackflowPath - PNWS-AWWA training sample");
-            addTrainingMarks(document, signed);
+            addTrainingMarks(document, signed, signature);
             document.save(output);
             return output.toByteArray();
         } catch (IOException exception) {
@@ -58,7 +70,7 @@ final class ReportSamplePdf {
         }
     }
 
-    private static void addTrainingMarks(PDDocument document, boolean signed) throws IOException {
+    private static void addTrainingMarks(PDDocument document, boolean signed, PracticeSignature signature) throws IOException {
         var page = document.getPage(0);
         var bounds = page.getCropBox();
         float sideMargin = 18;
@@ -74,7 +86,10 @@ final class ReportSamplePdf {
             stream.newLineAtOffset(left + 8, bottom + 8);
             stream.showText("TRAINING SAMPLE - DO NOT FILE");
             stream.endText();
-            if (signed) {
+            if (signature != null) {
+                // Initial-test signature box on the original PNWS-AWWA form.
+                signature.draw(stream, 22, 102, 137, 13);
+            } else if (signed) {
                 stream.beginText();
                 stream.setFont(BANNER_FONT, 7);
                 stream.newLineAtOffset(22, 105);

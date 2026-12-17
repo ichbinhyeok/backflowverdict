@@ -1,5 +1,13 @@
 # Context Tracker
 
+## 2026-12-18 — Portland document practice and solo software guide
+
+- Current status. The local SaaS guide lets a visitor draw a signature and download a Portland report and a customer invoice for one fictional job without signing in.
+- Latest decision. Use the original PNWS-AWWA report and put the drawn ink in its initial-test signature field. The practice documents stay separate from workspace reports, filings, and billing.
+- What changed this session. Added the solo tester comparison to the SaaS Guides index and the live-mode sitemap. It links to both PDF examples and the interactive practice. The Portland, Lake Oswego, and TVWD submission guidance cites each supplier’s published route.
+- Next recommended task. After publication, compare practice completions to first issued reports and later inspections by landing page.
+- Open questions. The new comparison and practice flow are available locally. Search and AI visibility and live conversion are unmeasured.
+
 ## 2026-12-18 — BackflowPath product guides
 
 - Current status. BackflowPath's product navigation links to a new Guides index at `/blog`. The first guide shows Portland testers how to fill out the PNWS-AWWA form and where to send it.

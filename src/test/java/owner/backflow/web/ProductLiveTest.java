@@ -6,19 +6,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.PDFTextStripperByArea;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = {
@@ -34,7 +38,7 @@ class ProductLiveTest {
     @Test
     void keepsSearchLandingPagesOnTheirOriginalCanonicalUrls() throws Exception {
         for (String path : List.of("/", "/resources/", "/demo", "/pricing",
-                ProductController.GUIDES_PATH, ProductController.PORTLAND_GUIDE_PATH,
+                ProductController.GUIDES_PATH, ProductController.PORTLAND_GUIDE_PATH, ProductController.SOLO_GUIDE_PATH,
                 "/backflow-preventer-diagram/", "/backflow-preventer-installation/",
                 "/states/texas/approved-backflow-testers", "/official-backflow-tester-lists",
                 "/submit-backflow-report", "/backflow-reporting-portals/tokay")) {
@@ -50,11 +54,13 @@ class ProductLiveTest {
     void productGuidesUseProductNavigationAndLinkTheFirstJob() throws Exception {
         mvc.perform(get(ProductController.GUIDES_PATH))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_GUIDE_PATH + "\"")));
+                .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_GUIDE_PATH + "\"")))
+                .andExpect(content().string(containsString("href=\"" + ProductController.SOLO_GUIDE_PATH + "\"")));
         mvc.perform(get(ProductController.PORTLAND_GUIDE_PATH))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("class=\"bp-page bp-dark-header\"")))
                 .andExpect(content().string(containsString("Signed report example")))
+                .andExpect(content().string(containsString("action=\"" + ProductController.PORTLAND_PRACTICE_PATH + "\"")))
                 .andExpect(content().string(containsString("href=\"https://backflowpath.com/workspace/#signup/start-test\"")))
                 .andExpect(content().string(not(containsString("/verdict.css"))));
         mvc.perform(get("/cities/oregon/portland/submit-backflow-report"))
@@ -64,7 +70,76 @@ class ProductLiveTest {
         mvc.perform(get("/sitemaps/core.xml"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<loc>https://backflowpath.com" + ProductController.GUIDES_PATH + "</loc>")))
-                .andExpect(content().string(containsString("<loc>https://backflowpath.com" + ProductController.PORTLAND_GUIDE_PATH + "</loc>")));
+                .andExpect(content().string(containsString("<loc>https://backflowpath.com" + ProductController.PORTLAND_GUIDE_PATH + "</loc>")))
+                .andExpect(content().string(containsString("<loc>https://backflowpath.com" + ProductController.SOLO_GUIDE_PATH + "</loc>")))
+                .andExpect(content().string(not(containsString(ProductController.PORTLAND_PRACTICE_PATH))));
+        mvc.perform(get(ProductController.SOLO_GUIDE_PATH))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_GUIDE_PATH + "#sample-inspection\"")))
+                .andExpect(content().string(containsString("href=\"" + ProductController.PORTLAND_SAMPLE_INVOICE_PATH + "\"")))
+                .andExpect(content().string(containsString("FormLink")));
+        mvc.perform(get(ProductController.PORTLAND_SAMPLE_INVOICE_PATH))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string("X-Robots-Tag", "noindex"));
+    }
+
+    @Test
+    void publicPracticeCreatesTwoPdfsAndDrawsInkInTheOriginalReportSignatureBox() throws Exception {
+        byte[] response = mvc.perform(post(ProductController.PORTLAND_PRACTICE_PATH)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .formField("check1", "3.6")
+                        .formField("check2", "2.8")
+                        .formField("signature", "[[[110,740],[290,220],[420,780],[700,290]]]"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("X-Robots-Tag", "noindex"))
+                .andReturn().getResponse().getContentAsByteArray();
+        var jobs = new ObjectMapper().readTree(response);
+        byte[] unsigned = ReportSamplePdf.render(OregonReportGuide.find("portland"), "3.6", "2.8", false);
+        try (var report = Loader.loadPDF(jobs.get("reportPdf").binaryValue());
+             var blankSignature = Loader.loadPDF(unsigned);
+             var invoice = Loader.loadPDF(jobs.get("invoicePdf").binaryValue())) {
+            var reading = new PDFTextStripper();
+            assertEquals(1, report.getNumberOfPages());
+            assertEquals(1, invoice.getNumberOfPages());
+            String reportText = reading.getText(report);
+            String invoiceText = reading.getText(invoice);
+            assertTrue(reportText.contains("3.6") && reportText.contains("2.8"));
+            assertTrue(reportText.contains("TRAINING SAMPLE - DO NOT FILE"));
+            assertTrue(invoiceText.contains("TRAINING SAMPLE - DO NOT PAY"));
+            assertTrue(invoiceText.contains(PracticeInvoicePdf.VISIT_FEE));
+            assertTrue(reportText.contains(ReportSamplePdf.PRACTICE_SERIAL));
+            assertTrue(invoiceText.contains(ReportSamplePdf.PRACTICE_SERIAL));
+
+            var signedImage = new PDFRenderer(report).renderImage(0);
+            var unsignedImage = new PDFRenderer(blankSignature).renderImage(0);
+            int pixelsOfInk = 0;
+            for (int y = signedImage.getHeight() - 115; y < signedImage.getHeight() - 102; y++) {
+                for (int x = 22; x < 159; x++) {
+                    if (signedImage.getRGB(x, y) != unsignedImage.getRGB(x, y)) pixelsOfInk++;
+                }
+            }
+            assertTrue(pixelsOfInk > 20, "Expected handwritten ink in the initial-test signature box");
+        }
+    }
+
+    @Test
+    void publicPracticeRequiresValidReadingsAndInk() throws Exception {
+        mvc.perform(post(ProductController.PORTLAND_PRACTICE_PATH)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .formField("check1", "2.1").formField("check2", "2.3").formField("signature", "[]"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(ProductController.PORTLAND_PRACTICE_PATH)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .formField("check1", "100").formField("check2", "2.3")
+                        .formField("signature", "[[[110,740],[290,220]]]"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(ProductController.PORTLAND_PRACTICE_PATH)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .formField("check1", "2.1").formField("check2", "2.3")
+                        .formField("signature", "[[[110,740],[1001,220]]]"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

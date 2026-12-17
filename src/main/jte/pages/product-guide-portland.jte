@@ -3,8 +3,11 @@
 @param PageMeta page
 @param String workspace
 @param OregonReportGuide guide
+@param String practicePath
+@param String practiceVisitFee
+@param String soloGuidePath
 
-@template.layouts.product(page = page, workspace = workspace, inspectionPractice = true, darkHeader = true, content = @`
+@template.layouts.product(page = page, workspace = workspace, documentPractice = true, darkHeader = true, content = @`
     <article>
         <header class="bp-guide-hero">
             <div class="bp-wrap bp-guide-opening bp-guide-opening--files">
@@ -13,8 +16,8 @@
                     <h1>How to fill out a Portland backflow test report</h1>
                     <p>Use a signed example to match the assembly sticker to the right fields before you send the PDF.</p>
                     <div class="bp-actions">
-                        <a class="button button--primary" href="${workspace + "/#signup/start-test"}" data-funnel-event="workspace_signup_click" data-supplier="portland">Start a real inspection</a>
-                        <a class="bp-guide-jump" href="#where-to-file">Where to send it ↓</a>
+                        <a class="button button--primary" href="#sample-inspection" data-funnel-event="report_practice_open" data-supplier="portland">Try the report and invoice</a>
+                        <a class="bp-guide-jump" href="${workspace + "/#signup/start-test"}" data-funnel-event="workspace_signup_click" data-supplier="portland">Start a real inspection</a>
                     </div>
                 </div>
                 <div class="bp-guide-files" aria-label="Report documents">
@@ -36,6 +39,10 @@
                 <div><dt>Completed PDF by email</dt><dd><a href="${"mailto:" + guide.email()}">${guide.email()}</a></dd></div>
                 <div><dt>Filing deadline</dt><dd>${guide.deadline()}</dd></div>
             </dl>
+        </div>
+
+        <div class="bp-wrap bp-guide-practice bp-document-practice-wrap">
+            @template.components.document-practice(workspace = workspace, practicePath = practicePath, practiceVisitFee = practiceVisitFee)
         </div>
 
         <div class="bp-wrap bp-guide-reading">
@@ -73,8 +80,12 @@
             </div>
         </div>
 
-        <div class="bp-wrap bp-guide-practice">
-            @template.components.report-practice(guide = guide, workspace = workspace, signupPath = "/#signup/start-test")
-        </div>
+        <section class="bp-wrap bp-last-call">
+            <div>
+                <h2>Choosing software for your own route?</h2>
+                <p>See which apps fit a solo shop and what each option can do when the utility requires its own submission portal.</p>
+            </div>
+            <a class="button button--secondary" href="${soloGuidePath}">Compare backflow software</a>
+        </section>
     </article>
 `)

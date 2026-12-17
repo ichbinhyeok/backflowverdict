@@ -191,13 +191,16 @@
 .bp-guide-copy address { font-style: normal; line-height: 1.6; }
 .bp-guide-copy a { text-underline-offset: .19em; }
 .bp-guide-field-list { margin-block: 1.25rem 0; }
+.bp-guide-example-links { margin-block: .9rem 0; padding: 0; list-style: none; }
 .bp-guide-practice { padding-bottom: clamp(2rem, 5vw, 4rem); }
+.bp-document-practice-wrap { padding-block: clamp(1.3rem, 4vw, 2.7rem) 0; }
 .bp-guide-index { padding-block: clamp(2rem, 5vw, 4rem); }
 .bp-guide-index h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .bp-guide-index-link { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: clamp(1.15rem, 3vw, 2rem); border: 1px solid var(--bp-line); border-radius: .8rem; background: #fff; text-decoration: none; }
 .bp-guide-index-link h3 { margin-bottom: .45rem; font-size: clamp(1.18rem, 2.4vw, 1.65rem); }
 .bp-guide-index-link p { color: var(--bp-muted); }
 .bp-guide-index-link:hover { background: var(--bp-mist); }
+.bp-guide-index-link + .bp-guide-index-link { margin-top: .85rem; }
 
 .bp-footer { background: #fff; border-top: 1px solid var(--bp-line); }
 .bp-footer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, auto) minmax(6rem, auto); gap: clamp(1.5rem, 5vw, 4rem); padding-block: 2.2rem; }

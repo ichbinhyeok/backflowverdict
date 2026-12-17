@@ -5,10 +5,18 @@ import java.time.LocalDate;
 import java.util.Set;
 import owner.backflow.config.AppSiteProperties;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.view.RedirectView;
 
@@ -16,6 +24,9 @@ import org.springframework.web.servlet.view.RedirectView;
 public class ProductController {
     static final String GUIDES_PATH = "/blog";
     static final String PORTLAND_GUIDE_PATH = GUIDES_PATH + "/portland-backflow-test-report-example";
+    static final String SOLO_GUIDE_PATH = GUIDES_PATH + "/backflow-testing-software-for-solo-testers";
+    static final String PORTLAND_PRACTICE_PATH = PORTLAND_GUIDE_PATH + "/practice";
+    static final String PORTLAND_SAMPLE_INVOICE_PATH = PORTLAND_GUIDE_PATH + "/sample-invoice.pdf";
     static final LocalDate GUIDES_UPDATED = LocalDate.of(2026, 12, 18);
 
     private final AppSiteProperties site;
@@ -64,6 +75,7 @@ public class ProductController {
     String guides(Model model) {
         if (!active()) throw new NotFoundException("Page not found.");
         model.addAttribute("portlandGuidePath", PORTLAND_GUIDE_PATH);
+        model.addAttribute("soloGuidePath", SOLO_GUIDE_PATH);
         return page(model, GUIDES_PATH, "product-guides", "Field guides for backflow testers",
                 "Practical guides for backflow testing companies, from preparing field reports to filing with your water supplier.");
     }
@@ -72,8 +84,50 @@ public class ProductController {
     String portlandReportGuide(Model model) {
         if (!active()) throw new NotFoundException("Page not found.");
         model.addAttribute("guide", OregonReportGuide.find("portland"));
+        model.addAttribute("practicePath", PORTLAND_PRACTICE_PATH);
+        model.addAttribute("practiceVisitFee", PracticeInvoicePdf.VISIT_FEE);
+        model.addAttribute("soloGuidePath", SOLO_GUIDE_PATH);
         return page(model, PORTLAND_GUIDE_PATH, "product-guide-portland", "How to fill out a Portland backflow test report",
-                "Open a signed PNWS-AWWA practice example, match Portland’s sticker to the report fields, and see how to send the PDF.");
+                "Enter practice readings and draw a signature to generate a PNWS-AWWA Portland report and customer invoice PDF without an account.");
+    }
+
+    @PostMapping(value = PORTLAND_PRACTICE_PATH, consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<PracticeFiles> portlandPracticeFiles(
+            @RequestParam String check1, @RequestParam String check2, @RequestParam String signature
+    ) {
+        if (!active()) throw new NotFoundException("Page not found.");
+        if (!ReportSamplePdf.isReading(check1) || !ReportSamplePdf.isReading(check2)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter readings from 0 to 99.9 psid, with at most one decimal place.");
+        }
+        PracticeSignature ink = PracticeSignature.parse(signature);
+        byte[] report = ReportSamplePdf.render(OregonReportGuide.find("portland"), check1, check2, ink);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("X-Robots-Tag", "noindex")
+                .body(new PracticeFiles(report, PracticeInvoicePdf.render()));
+    }
+
+    @GetMapping({SOLO_GUIDE_PATH, SOLO_GUIDE_PATH + "/"})
+    String soloTesterGuide(Model model) {
+        if (!active()) throw new NotFoundException("Page not found.");
+        model.addAttribute("portlandGuidePath", PORTLAND_GUIDE_PATH);
+        model.addAttribute("sampleReportPath", OregonReportGuide.find("portland").samplePath() + "?check1=2.1&check2=2.3&signed=true");
+        model.addAttribute("sampleInvoicePath", PORTLAND_SAMPLE_INVOICE_PATH);
+        return page(model, SOLO_GUIDE_PATH, "product-guide-solo", "Backflow testing software for solo testers",
+                "Compare backflow apps for a one-person testing business, see Portland-area filing options, and try a report and invoice from the same inspection.");
+    }
+
+    @GetMapping(value = PORTLAND_SAMPLE_INVOICE_PATH, produces = MediaType.APPLICATION_PDF_VALUE)
+    ResponseEntity<byte[]> portlandSampleInvoice() {
+        if (!active()) throw new NotFoundException("Page not found.");
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .contentType(MediaType.APPLICATION_PDF)
+                .header("X-Robots-Tag", "noindex")
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename("backflowpath-sample-invoice.pdf").build().toString())
+                .body(PracticeInvoicePdf.render());
     }
 
     @GetMapping({"/pricing", "/pricing/"})
@@ -111,4 +165,6 @@ public class ProductController {
         }
         return url.toString().replaceAll("/+$", "");
     }
+
+    public record PracticeFiles(byte[] reportPdf, byte[] invoicePdf) {}
 }
