@@ -28,7 +28,7 @@ def build(source, output):
         subprocess.run(
             ["javac", "--release", "21", "-parameters",
              "-cp", os.pathsep.join((str(classes), str(libraries / "*"))),
-             "-d", str(compiled), *(str(file) for file in sorted(Path(__file__).parent.glob("*.java")))],
+             "-d", str(compiled), str(Path(__file__).with_name("AcquisitionTracking.java"))],
             check=True,
         )
         original = set(base.namelist())

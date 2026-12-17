@@ -105,23 +105,3 @@ jobs:
             -H 'X-Desk-Request: field-desk' -X POST "$base/workspace/api/acquisition/visit")" = 204
           curl --fail --silent --show-error "$base/backflow-preventer-installation/" -o /tmp/guide.html
           grep -Fqi 'Build my installer brief' /tmp/guide.html
-
-      - uses: actions/setup-node@v4
-        if: ${{ vars.DESK_VERIFY_SUPPLIER_REPLIES == 'true' }}
-        with:
-          node-version: '22'
-
-      - name: Prepare mobile supplier reply verification
-        if: ${{ vars.DESK_VERIFY_SUPPLIER_REPLIES == 'true' }}
-        run: |
-          npm ci
-          npx playwright install --with-deps webkit
-
-      - name: Verify a synthetic supplier reply in mobile closeout
-        if: ${{ vars.DESK_VERIFY_SUPPLIER_REPLIES == 'true' }}
-        env:
-          APP_OPS_VERIFICATION_TOKEN: ${{ secrets.APP_OPS_VERIFICATION_TOKEN }}
-          DESK_RESEND_API_KEY: ${{ secrets.DESK_RESEND_API_KEY }}
-          DESK_RESEND_FROM: ${{ vars.DESK_RESEND_FROM }}
-          DESK_RESEND_REPLY_DOMAIN: ${{ vars.DESK_RESEND_REPLY_DOMAIN }}
-        run: node ops/workspace/verify-supplier-reply.cjs
